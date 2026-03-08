@@ -104,7 +104,7 @@ public class ExpressionParser {
             token = peekToken();
         }
 
-        nextToken(); // 消费数字
+        nextToken();
         java.math.BigInteger value = new java.math.BigInteger(token);
         if (sign == Sign.MINUS) {
             value = value.negate();
@@ -148,11 +148,11 @@ public class ExpressionParser {
             String token = peekToken();
 
             if ("+".equals(token)) {
-                nextToken(); // 消费 '+'
+                nextToken();
                 token = peekToken();
             }
 
-            nextToken(); // 消费指数
+            nextToken();
             exponent = new java.math.BigInteger(token);
         }
 
