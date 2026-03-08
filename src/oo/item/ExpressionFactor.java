@@ -1,0 +1,23 @@
+package oo.item;
+
+import java.math.BigInteger;
+
+public class ExpressionFactor implements Factor {
+
+    private Expression expression;
+    private BigInteger exponent;
+
+    public ExpressionFactor(Expression expression, BigInteger exponent) {
+        this.expression = expression;
+        this.exponent = exponent;
+    }
+
+    public Expression getExpression() {
+        return expression;
+    }
+
+    public BigInteger getExponent() {
+        return exponent;
+    }
+
+}

@@ -1,0 +1,17 @@
+package oo.item;
+
+import java.math.BigInteger;
+
+public class VarFactor implements Factor {
+
+    private BigInteger exponent;
+
+    public VarFactor(BigInteger exponent) {
+        this.exponent = exponent;
+    }
+
+    public BigInteger getExponent() {
+        return exponent;
+    }
+
+}
