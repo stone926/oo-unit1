@@ -11,6 +11,7 @@ public class Expression {
     private List<Pair> pairs = new ArrayList<>();
 
     public static class Pair {
+
         private Sign sign;
         private Term term;
 
@@ -53,41 +54,12 @@ public class Expression {
         factorMaps.get(0).put(BigInteger.ZERO, BigInteger.ONE);
 
         for (Factor factor : pair.getTerm().getFactors()) {
-            if (factor instanceof ConstFactor) {
-                BigInteger value = ((ConstFactor) factor).getValue();
-                for (Map<BigInteger, BigInteger> map : factorMaps) {
-                    for (BigInteger key : new ArrayList<>(map.keySet())) {
-                        map.put(key, map.get(key).multiply(value));
-                    }
-                }
-            } else if (factor instanceof VarFactor) {
-                BigInteger exp = ((VarFactor) factor).getExponent();
-                for (Map<BigInteger, BigInteger> map : factorMaps) {
-                    Map<BigInteger, BigInteger> newMap = new TreeMap<>();
-                    for (Map.Entry<BigInteger, BigInteger> entry : map.entrySet()) {
-                        newMap.put(entry.getKey().add(exp), entry.getValue());
-                    }
-                    map.clear();
-                    map.putAll(newMap);
-                }
-            } else if (factor instanceof ExpressionFactor) {
-                Expression subExpr = ((ExpressionFactor) factor).getExpression();
-                BigInteger power = ((ExpressionFactor) factor).getExponent();
-                Map<BigInteger, BigInteger> base = subExpr.toTermMap();
-
-                Map<BigInteger, BigInteger> result = new TreeMap<>();
-                result.put(BigInteger.ZERO, BigInteger.ONE);
-
-                for (int i = 0; i < power.intValue(); i++) {
-                    result = multiplyMaps(result, base);
-                }
-
-                List<Map<BigInteger, BigInteger>> newFactorMaps = new ArrayList<>();
-                for (Map<BigInteger, BigInteger> map : factorMaps) {
-                    newFactorMaps.add(multiplyMaps(map, result));
-                }
-                factorMaps = newFactorMaps;
+            Map<BigInteger, BigInteger> factorMap = factor.simplify();
+            List<Map<BigInteger, BigInteger>> newFactorMaps = new ArrayList<>();
+            for (Map<BigInteger, BigInteger> map : factorMaps) {
+                newFactorMaps.add(PolyUtil.multiplyMaps(map, factorMap));
             }
+            factorMaps = newFactorMaps;
         }
 
         BigInteger sign = BigInteger.ONE;
@@ -101,21 +73,13 @@ public class Expression {
         for (Map<BigInteger, BigInteger> map : factorMaps) {
             for (Map.Entry<BigInteger, BigInteger> entry : map.entrySet()) {
                 BigInteger coeff = entry.getValue().multiply(sign);
-                terms.put(entry.getKey(), terms.getOrDefault(entry.getKey(), BigInteger.ZERO).add(coeff));
+                terms.put(
+                    entry.getKey(),
+                    terms.getOrDefault(entry.getKey(), BigInteger.ZERO)
+                        .add(coeff)
+                );
             }
         }
-    }
-
-    private Map<BigInteger, BigInteger> multiplyMaps(Map<BigInteger, BigInteger> m1, Map<BigInteger, BigInteger> m2) {
-        Map<BigInteger, BigInteger> result = new TreeMap<>();
-        for (Map.Entry<BigInteger, BigInteger> e1 : m1.entrySet()) {
-            for (Map.Entry<BigInteger, BigInteger> e2 : m2.entrySet()) {
-                BigInteger exp = e1.getKey().add(e2.getKey());
-                BigInteger coeff = e1.getValue().multiply(e2.getValue());
-                result.put(exp, result.getOrDefault(exp, BigInteger.ZERO).add(coeff));
-            }
-        }
-        return result;
     }
 
     public String simplify() {
@@ -125,13 +89,11 @@ public class Expression {
         boolean first = true;
 
         for (Map.Entry<BigInteger, BigInteger> entry : terms.entrySet()) {
-            BigInteger exp = entry.getKey();
             BigInteger coeff = entry.getValue();
 
             if (coeff.equals(BigInteger.ZERO)) {
                 continue;
             }
-
             if (!first) {
                 if (coeff.compareTo(BigInteger.ZERO) > 0) {
                     sb.append("+");
@@ -139,24 +101,23 @@ public class Expression {
             }
             first = false;
 
+            BigInteger exp = entry.getKey();
             if (exp.equals(BigInteger.ZERO)) {
                 sb.append(coeff);
             } else {
                 if (coeff.equals(BigInteger.ONE)) {
-                    // 系数为1时不输出
+                    ;
                 } else if (coeff.equals(BigInteger.ONE.negate())) {
                     sb.append("-");
                 } else {
                     sb.append(coeff).append("*");
                 }
-
                 sb.append("x");
                 if (!exp.equals(BigInteger.ONE)) {
                     sb.append("^").append(exp);
                 }
             }
         }
-
         return sb.length() == 0 ? "0" : sb.toString();
     }
 

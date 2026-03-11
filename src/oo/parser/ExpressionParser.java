@@ -8,6 +8,7 @@ import oo.item.Sign;
 import oo.item.Term;
 import oo.item.VarFactor;
 
+import java.math.BigInteger;
 import java.util.List;
 
 public class ExpressionParser {
@@ -105,7 +106,7 @@ public class ExpressionParser {
         }
 
         nextToken();
-        java.math.BigInteger value = new java.math.BigInteger(token);
+        BigInteger value = new BigInteger(token);
         if (sign == Sign.MINUS) {
             value = value.negate();
         }
@@ -116,7 +117,7 @@ public class ExpressionParser {
     public VarFactor parseVarFactor() {
         nextToken();
 
-        java.math.BigInteger exponent = java.math.BigInteger.ONE;
+        BigInteger exponent = BigInteger.ONE;
 
         if ("^".equals(peekToken())) {
             nextToken();
@@ -128,7 +129,7 @@ public class ExpressionParser {
             }
 
             nextToken();
-            exponent = new java.math.BigInteger(token);
+            exponent = new BigInteger(token);
         }
 
         return new VarFactor(exponent);
@@ -141,7 +142,7 @@ public class ExpressionParser {
 
         nextToken();
 
-        java.math.BigInteger exponent = java.math.BigInteger.ONE;
+        BigInteger exponent = BigInteger.ONE;
 
         if ("^".equals(peekToken())) {
             nextToken();
@@ -153,7 +154,7 @@ public class ExpressionParser {
             }
 
             nextToken();
-            exponent = new java.math.BigInteger(token);
+            exponent = new BigInteger(token);
         }
 
         return new ExpressionFactor(expr, exponent);

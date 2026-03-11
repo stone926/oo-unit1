@@ -1,6 +1,8 @@
 package oo.item;
 
 import java.math.BigInteger;
+import java.util.Map;
+import java.util.TreeMap;
 
 public class ConstFactor implements Factor {
 
@@ -12,6 +14,13 @@ public class ConstFactor implements Factor {
 
     public BigInteger getValue() {
         return value;
+    }
+
+    @Override
+    public Map<BigInteger, BigInteger> simplify() {
+        Map<BigInteger, BigInteger> result = new TreeMap<>();
+        result.put(BigInteger.ZERO, value);
+        return result;
     }
 
 }

@@ -1,7 +1,7 @@
 package oo;
 
+import oo.item.Expression;
 import oo.parser.ExpressionParser;
-import oo.parser.Lexer;
 
 import java.util.Scanner;
 
@@ -12,7 +12,7 @@ public class Main {
         String expression = scanner.nextLine();
         expression = expression.replaceAll("\\s+", "");
         ExpressionParser parser = new ExpressionParser(expression);
-        oo.item.Expression expr = parser.parse();
+        Expression expr = parser.parse();
         System.out.println(expr.simplify());
     }
 
