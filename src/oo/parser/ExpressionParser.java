@@ -1,9 +1,12 @@
 package oo.parser;
 
 import oo.item.ConstFactor;
+import oo.item.ExpFactor;
 import oo.item.Expression;
 import oo.item.ExpressionFactor;
 import oo.item.Factor;
+import oo.item.FunctionCallFactor;
+import oo.item.SelectionFactor;
 import oo.item.Sign;
 import oo.item.Term;
 import oo.item.VarFactor;
@@ -16,9 +19,15 @@ public class ExpressionParser {
     private final List<String> tokens;
     private int pos = 0;
     private final Expression expression = new Expression();
+    private Expression functionDef = null;
 
     public ExpressionParser(String expression) {
         this.tokens = new Lexer(expression).getTokens();
+    }
+
+    public ExpressionParser(String expression, Expression functionDef) {
+        this.tokens = new Lexer(expression).getTokens();
+        this.functionDef = functionDef;
     }
 
     // 表达式 → [加减] 项 | 表达式 加减 项
@@ -78,18 +87,14 @@ public class ExpressionParser {
             return parseVarFactor();
         } else if ("(".equals(token)) {
             return parseExpressionFactor();
+        } else if ("[".equals(token)) {
+            return parseSelectionFactor();
+        } else if ("exp".equals(token)) {
+            return parseExpFactor();
+        } else if ("f".equals(token)) {
+            return parseFunctionCallFactor();
         } else if (isPlusMinus(token)) {
-            // 如果是符号，判断下一个token
-            String nextToken = tokens.get(pos + 1);
-            if ("x".equals(nextToken) || "(".equals(nextToken)) {
-                // 符号后是x或(，说明这不是常数因子
-                // 根据文法，这种情况不应该出现在这里
-                // 但如果出现，可能是解析错误
-                return parseConstFactor();
-            } else {
-                // 符号后是数字，这是带符号的常数因子
-                return parseConstFactor();
-            }
+            return parseConstFactor();
         } else {
             return parseConstFactor();
         }
@@ -199,6 +204,67 @@ public class ExpressionParser {
 
     private boolean isPlusMinus(String s) {
         return "+".equals(s) || "-".equals(s);
+    }
+
+    // 指数函数 → 'exp' '(' 因子 ')' ['^' 指数]
+    public ExpFactor parseExpFactor() {
+        nextToken(); // 消费 exp
+        nextToken(); // 消费 (
+
+        Factor innerFactor = parseFactor();
+
+        nextToken(); // 消费 )
+
+        BigInteger exponent = BigInteger.ONE;
+        if ("^".equals(peekToken())) {
+            nextToken(); // 消费 ^
+            String token = peekToken();
+            if ("+".equals(token)) {
+                nextToken();
+                token = peekToken();
+            }
+            nextToken();
+            exponent = new BigInteger(token);
+        }
+
+        return new ExpFactor(innerFactor, exponent);
+    }
+
+    // 选择式因子 → '[' '(' 因子 '==' 因子 ')' '?' 因子 ':' 因子 ']'
+    public SelectionFactor parseSelectionFactor() {
+        nextToken(); // 消费 [
+        nextToken(); // 消费 (
+
+        Factor left = parseFactor();
+
+        nextToken(); // 消费 ==
+
+        Factor right = parseFactor();
+
+        nextToken(); // 消费 )
+        nextToken(); // 消费 ?
+
+        Factor onTrue = parseFactor();
+
+        nextToken(); // 消费 :
+
+        Factor onFalse = parseFactor();
+
+        nextToken(); // 消费 ]
+
+        return new SelectionFactor(left, right, onTrue, onFalse);
+    }
+
+    // 函数调用 → 'f' '(' 因子 ')'
+    public FunctionCallFactor parseFunctionCallFactor() {
+        nextToken(); // 消费 f
+        nextToken(); // 消费 (
+
+        Factor argument = parseFactor();
+
+        nextToken(); // 消费 )
+
+        return new FunctionCallFactor(argument, functionDef);
     }
 
 }

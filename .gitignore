@@ -32,3 +32,5 @@ bin/
 *.class
 hw1.iml
 /.idea
+
+/hw2_prompt.txt

@@ -34,15 +34,35 @@ public class Lexer {
         char curChar = expression.charAt(pos);
         if (curChar == '+' || curChar == '-' || curChar == '(' ||
             curChar == ')' || curChar == '*' || curChar == '^' ||
-            curChar == 'x'
+            curChar == 'x' || curChar == '[' || curChar == ']' ||
+            curChar == '?' || curChar == ':'
         ) {
             pos++;
             return String.valueOf(curChar);
+        } else if (curChar == '=') {
+            if (pos + 1 < expression.length() && expression.charAt(pos + 1) == '=') {
+                pos += 2;
+                return "==";
+            } else {
+                pos++;
+                return "=";
+            }
         } else if (Character.isDigit(curChar)) {
             return getNumber();
+        } else if (Character.isLetter(curChar)) {
+            return getIdentifier();
         } else {
             throw new RuntimeException("Unexpected character: " + curChar);
         }
+    }
+
+    public String getIdentifier() {
+        StringBuilder sb = new StringBuilder();
+        while (pos < expression.length() && Character.isLetter(expression.charAt(pos))) {
+            sb.append(expression.charAt(pos));
+            pos++;
+        }
+        return sb.toString();
     }
 
     public ArrayList<String> getTokens() {
