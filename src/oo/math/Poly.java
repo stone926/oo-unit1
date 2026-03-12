@@ -289,13 +289,17 @@ public class Poly {
             }
         }
 
-        if (!thisNonZero.equals(otherNonZero)) { return false; }
+        if (!thisNonZero.equals(otherNonZero)) {
+            return false;
+        }
 
-        // 比较混合项（需要忽略零系数项）
+        // 比较混合项
         List<MixedTerm> thisNonZeroMixed = this.getNonZeroMixedTerms();
         List<MixedTerm> otherNonZeroMixed = other.getNonZeroMixedTerms();
 
-        if (thisNonZeroMixed.size() != otherNonZeroMixed.size()) { return false; }
+        if (thisNonZeroMixed.size() != otherNonZeroMixed.size()) {
+            return false;
+        }
 
         // 对混合项排序后比较
         Comparator<MixedTerm> mixedTermComparator = Comparator
@@ -318,28 +322,26 @@ public class Poly {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         boolean first = true;
-
-        // 收集所有非零纯多项式项
-        List<Map.Entry<BigInteger, BigInteger>> nonZeroTerms = getNonZeroPureTerms();
+        List<Map.Entry<BigInteger, BigInteger>> nonZeroPureTerms = getNonZeroPureTerms();
 
         // 优化：如果第一项是负数，前提正项
-        if (!nonZeroTerms.isEmpty() &&
-            nonZeroTerms.get(0).getValue().compareTo(BigInteger.ZERO) < 0
+        if (!nonZeroPureTerms.isEmpty() &&
+            nonZeroPureTerms.get(0).getValue().compareTo(BigInteger.ZERO) < 0
         ) {
-            for (int i = 1; i < nonZeroTerms.size(); i++) {
-                if (nonZeroTerms.get(i).getValue().compareTo(BigInteger.ZERO) > 0) {
-                    Map.Entry<BigInteger, BigInteger> temp = nonZeroTerms.get(0);
-                    nonZeroTerms.set(0, nonZeroTerms.get(i));
-                    nonZeroTerms.set(i, temp);
+            for (int i = 1; i < nonZeroPureTerms.size(); i++) {
+                if (nonZeroPureTerms.get(i).getValue().compareTo(BigInteger.ZERO) > 0) {
+                    Map.Entry<BigInteger, BigInteger> temp = nonZeroPureTerms.get(0);
+                    nonZeroPureTerms.set(0, nonZeroPureTerms.get(i));
+                    nonZeroPureTerms.set(i, temp);
                     break;
                 }
             }
         }
 
-        // 输出纯多项式项
-        for (Map.Entry<BigInteger, BigInteger> entry : nonZeroTerms) {
-            BigInteger coeff = entry.getValue();
-            BigInteger exp = entry.getKey();
+        // pure term
+        for (Map.Entry<BigInteger, BigInteger> pureTerm : nonZeroPureTerms) {
+            BigInteger coeff = pureTerm.getValue();
+            BigInteger exp = pureTerm.getKey();
 
             if (!first && coeff.compareTo(BigInteger.ZERO) > 0) {
                 sb.append("+");
@@ -361,51 +363,16 @@ public class Poly {
             }
         }
 
-        for (MixedTerm term : mixedTerms) {
-            if (!isNonZero(term.getCoefficient())) {
+        // exp
+        for (MixedTerm mixedTerm : mixedTerms) {
+            if (!isNonZero(mixedTerm.getCoefficient())) {
                 continue;
             }
-
-            if (!first && term.getCoefficient().compareTo(BigInteger.ZERO) > 0) {
+            if (!first && mixedTerm.getCoefficient().compareTo(BigInteger.ZERO) > 0) {
                 sb.append("+");
             }
             first = false;
-
-            // 系数
-            if (term.getCoefficient().equals(BigInteger.ONE.negate())) {
-                sb.append("-");
-            } else if (!term.getCoefficient().equals(BigInteger.ONE)) {
-                sb.append(term.getCoefficient()).append("*");
-            }
-
-            // x^n
-            if (!term.getPower().equals(BigInteger.ZERO)) {
-                sb.append("x");
-                if (!term.getPower().equals(BigInteger.ONE)) {
-                    sb.append("^").append(term.getPower());
-                }
-                if (!term.getExpFactors().isEmpty()) {
-                    sb.append("*");
-                }
-            }
-
-            List<ExpTerm> sortedExpTerms = getSortedExpTerms(term.getExpFactors());
-
-            // exp
-            for (int i = 0; i < sortedExpTerms.size(); i++) {
-                if (i > 0) { sb.append("*"); }
-                ExpTerm ef = sortedExpTerms.get(i);
-                sb.append("exp(");
-                if (ef.isNeedsParentheses()) {
-                    sb.append("(").append(ef.getInnerPoly()).append(")");
-                } else {
-                    sb.append(ef.getInnerPoly());
-                }
-                sb.append(")");
-                if (!ef.getExponent().equals(BigInteger.ONE)) {
-                    sb.append("^").append(ef.getExponent());
-                }
-            }
+            sb.append(mixedTerm);
         }
 
         return sb.length() == 0 ? "0" : sb.toString();

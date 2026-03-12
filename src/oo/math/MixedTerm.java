@@ -96,5 +96,36 @@ public class MixedTerm {
         return structureEquals(other);
     }
 
+    @Override
+    public String toString() {
+        StringBuilder sb = new StringBuilder();
+
+        if (coefficient.equals(BigInteger.ONE.negate())) {
+            sb.append("-");
+        } else if (!coefficient.equals(BigInteger.ONE)) {
+            sb.append(coefficient).append("*");
+        }
+
+        if (!power.equals(BigInteger.ZERO)) {
+            sb.append("x");
+            if (!power.equals(BigInteger.ONE)) {
+                sb.append("^").append(power);
+            }
+            if (!expTerms.isEmpty()) {
+                sb.append("*");
+            }
+        }
+
+        List<ExpTerm> sortedExpTerms = Poly.getSortedExpTerms(expTerms);
+        for (int i = 0; i < sortedExpTerms.size(); i++) {
+            if (i > 0) {
+                sb.append("*");
+            }
+            sb.append(sortedExpTerms.get(i));
+        }
+
+        return sb.toString();
+    }
+
 }
 
