@@ -1,8 +1,6 @@
 package oo.item;
 
 import java.math.BigInteger;
-import java.util.Map;
-import java.util.TreeMap;
 
 public class ExpressionFactor implements Factor {
 
@@ -23,17 +21,9 @@ public class ExpressionFactor implements Factor {
     }
 
     @Override
-    public Map<BigInteger, BigInteger> simplify() {
-        Map<BigInteger, BigInteger> base = expression.toTermMap();
-
-        Map<BigInteger, BigInteger> result = new TreeMap<>();
-        result.put(BigInteger.ZERO, BigInteger.ONE);
-
-        for (int i = 0; i < exponent.intValue(); i++) {
-            result = PolyUtil.multiplyMaps(result, base);
-        }
-
-        return result;
+    public Poly toSimplifiedPoly() {
+        Poly base = expression.toPoly();
+        return base.power(exponent.intValue());
     }
 
 }

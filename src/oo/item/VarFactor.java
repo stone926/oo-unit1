@@ -1,8 +1,6 @@
 package oo.item;
 
 import java.math.BigInteger;
-import java.util.Map;
-import java.util.TreeMap;
 
 public class VarFactor implements Factor {
 
@@ -17,10 +15,8 @@ public class VarFactor implements Factor {
     }
 
     @Override
-    public Map<BigInteger, BigInteger> simplify() {
-        Map<BigInteger, BigInteger> result = new TreeMap<>();
-        result.put(exponent, BigInteger.ONE);
-        return result;
+    public Poly toSimplifiedPoly() {
+        return Poly.variable(exponent);
     }
 
 }
