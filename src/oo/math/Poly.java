@@ -1,4 +1,4 @@
-package oo.item;
+package oo.math;
 
 import java.math.BigInteger;
 import java.util.Comparator;

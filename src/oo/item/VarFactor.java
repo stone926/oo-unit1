@@ -1,5 +1,7 @@
 package oo.item;
 
+import oo.math.Poly;
+
 import java.math.BigInteger;
 
 public class VarFactor implements Factor {
