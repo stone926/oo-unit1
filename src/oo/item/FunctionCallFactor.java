@@ -58,18 +58,17 @@ public class FunctionCallFactor implements Factor {
             return innerPoly.power(ef.getExponent().intValue());
         } else if (factor instanceof ExpFactor) {
             ExpFactor ef = (ExpFactor) factor;
-            // 需要在exp的内部因子中替换x
+            // Substitute x inside exp inner factor
             Poly innerPoly = substituteInFactor(ef.getInnerFactor(), substitution);
 
-            // 特殊情况 exp(0) = 1
-            if (innerPoly.toString().equals("0")) {
+            // Special case: exp(0) = 1
+            if (innerPoly.isZero()) {
                 return Poly.one();
             }
 
-            boolean needsParentheses = innerPoly.isPolynomial();
             Poly result = new Poly();
-            result.addExpTerm(innerPoly, ef.getExponent(), BigInteger.ONE, needsParentheses);
-            return result.power(1); // 这里已经包含了指数
+            result.addExpTerm(innerPoly, ef.getExponent(), BigInteger.ONE, false);
+            return result.power(1); // already includes exponent
         } else {
             return factor.toSimplifiedPoly();
         }

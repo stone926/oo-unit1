@@ -42,26 +42,14 @@ public class Poly {
         return !coefficient.equals(BigInteger.ZERO);
     }
 
-    public static List<ExpTerm> getSortedExpTerms(List<ExpTerm> expTerms) {
-        List<ExpTerm> sorted = new ArrayList<>(expTerms);
-        sorted.sort(Comparator.comparing(ExpTerm::getInnerPoly));
-        return sorted;
-    }
-
-    private static void copyExpTermsTo(List<ExpTerm> source, MixedTerm target) {
-        for (ExpTerm ef : source) {
-            target.getExpFactors().add(ef.copy());
-        }
-    }
-
     private List<Map.Entry<BigInteger, BigInteger>> getNonZeroPureTerms() {
-        List<Map.Entry<BigInteger, BigInteger>> nonZeroTerms = new ArrayList<>();
+        List<Map.Entry<BigInteger, BigInteger>> nonZeroPure = new ArrayList<>();
         for (Map.Entry<BigInteger, BigInteger> entry : pureTerms.entrySet()) {
             if (isNonZero(entry.getValue())) {
-                nonZeroTerms.add(entry);
+                nonZeroPure.add(entry);
             }
         }
-        return nonZeroTerms;
+        return nonZeroPure;
     }
 
     private List<MixedTerm> getNonZeroMixedTerms() {
@@ -90,6 +78,10 @@ public class Poly {
     }
 
     public void addMixedTerm(MixedTerm term) {
+        if (term.isPure()) {
+            addPureTerm(term.getPower(), term.getCoefficient());
+            return;
+        }
         for (MixedTerm mt : mixedTerms) {
             if (mt.structureEquals(term)) {
                 mt.setCoefficient(mt.getCoefficient().add(term.getCoefficient()));
@@ -101,11 +93,11 @@ public class Poly {
 
     // 添加exp项: coeff * exp(inner)^exp
     public void addExpTerm(Poly inner, BigInteger exp, BigInteger coeff, boolean needsParentheses) {
-        String innerStr = inner.toString();
-        // 创建一个只包含exp因子的混合项
-        MixedTerm term = new MixedTerm(coeff, BigInteger.ZERO);
-        term.addExpTerm(innerStr, exp, needsParentheses);
-        addMixedTerm(term);
+        addMixedTerm(MixedTerm.expOnlyTerm(
+            coeff,
+            inner,
+            exp
+        ));
     }
 
     public Poly add(Poly other) {
@@ -157,60 +149,31 @@ public class Poly {
         }
 
         // 多项式 * 混合项
-        for (Map.Entry<BigInteger, BigInteger> pureEntry : this.pureTerms.entrySet()) {
+        for (Map.Entry<BigInteger, BigInteger> pureTerm : this.pureTerms.entrySet()) {
             for (MixedTerm mixedTerm : other.mixedTerms) {
-                MixedTerm newTerm = new MixedTerm(
-                    pureEntry.getValue().multiply(mixedTerm.getCoefficient()),
-                    pureEntry.getKey().add(mixedTerm.getPower())
+                result.addMixedTerm(
+                    mixedTerm.multiplyByPureTerm(pureTerm.getValue(), pureTerm.getKey())
                 );
-                copyExpTermsTo(mixedTerm.getExpFactors(), newTerm);
-                result.addMixedTerm(newTerm);
             }
         }
 
         // 混合项 * 多项式
         for (MixedTerm mixedTerm : this.mixedTerms) {
             for (Map.Entry<BigInteger, BigInteger> pureEntry : other.pureTerms.entrySet()) {
-                MixedTerm newTerm = new MixedTerm(
-                    mixedTerm.getCoefficient().multiply(pureEntry.getValue()),
-                    mixedTerm.getPower().add(pureEntry.getKey())
+                result.addMixedTerm(
+                    mixedTerm.multiplyByPureTerm(pureEntry.getValue(), pureEntry.getKey())
                 );
-                copyExpTermsTo(mixedTerm.getExpFactors(), newTerm);
-                result.addMixedTerm(newTerm);
             }
         }
 
         // 混合项 * 混合项
         for (MixedTerm term1 : this.mixedTerms) {
             for (MixedTerm term2 : other.mixedTerms) {
-                MixedTerm newTerm = getMixedTerm(term1, term2);
-                result.addMixedTerm(newTerm);
+                result.addMixedTerm(term1.multiply(term2));
             }
         }
 
         return result;
-    }
-
-    private static MixedTerm getMixedTerm(MixedTerm term1, MixedTerm term2) {
-        MixedTerm newTerm = new MixedTerm(
-            term1.getCoefficient().multiply(term2.getCoefficient()),
-            term1.getPower().add(term2.getPower())
-        );
-        for (ExpTerm ef : term1.getExpFactors()) {
-            newTerm.addExpTerm(
-                ef.getInnerPoly(),
-                ef.getExponent(),
-                ef.isNeedsParentheses()
-            );
-        }
-        for (ExpTerm ef : term2.getExpFactors()) {
-            newTerm.addExpTerm(
-                ef.getInnerPoly(),
-                ef.getExponent(),
-                ef.isNeedsParentheses()
-            );
-        }
-        return newTerm;
     }
 
     public Poly power(int n) {
@@ -238,20 +201,8 @@ public class Poly {
 
         // 没有多项式项，只有一个混合项
         if (pureTerms.isEmpty() && mixedTerms.size() == 1) {
-            MixedTerm term = mixedTerms.get(0);
-            MixedTerm newTerm = new MixedTerm(
-                term.getCoefficient().pow(n),
-                term.getPower().multiply(BigInteger.valueOf(n))
-            );
-            for (ExpTerm ef : term.getExpFactors()) {
-                newTerm.addExpTerm(
-                    ef.getInnerPoly(),
-                    ef.getExponent().multiply(BigInteger.valueOf(n)),
-                    ef.isNeedsParentheses()
-                );
-            }
             Poly result = new Poly();
-            result.mixedTerms.add(newTerm);
+            result.mixedTerms.add(mixedTerms.get(0).pow(n));
             return result;
         }
 
@@ -265,6 +216,44 @@ public class Poly {
 
     public boolean isPolynomial() {
         return countNonZeroTerms() > 1;
+    }
+
+    public boolean isZero() {
+        return countNonZeroTerms() == 0;
+    }
+
+    public BigInteger gcdOfCoefficients() {
+        BigInteger gcd = BigInteger.ZERO;
+        for (Map.Entry<BigInteger, BigInteger> entry : pureTerms.entrySet()) {
+            if (isNonZero(entry.getValue())) {
+                BigInteger abs = entry.getValue().abs();
+                gcd = gcd.equals(BigInteger.ZERO) ? abs : gcd.gcd(abs);
+            }
+        }
+        for (MixedTerm term : mixedTerms) {
+            if (isNonZero(term.getCoefficient())) {
+                BigInteger abs = term.getCoefficient().abs();
+                gcd = gcd.equals(BigInteger.ZERO) ? abs : gcd.gcd(abs);
+            }
+        }
+        return gcd.equals(BigInteger.ZERO) ? BigInteger.ONE : gcd;
+    }
+
+    public Poly divideByScalar(BigInteger scalar) {
+        Poly result = new Poly();
+        for (Map.Entry<BigInteger, BigInteger> entry : pureTerms.entrySet()) {
+            if (isNonZero(entry.getValue())) {
+                result.addPureTerm(entry.getKey(), entry.getValue().divide(scalar));
+            }
+        }
+        for (MixedTerm term : mixedTerms) {
+            if (isNonZero(term.getCoefficient())) {
+                MixedTerm copy = term.copy();
+                copy.setCoefficient(copy.getCoefficient().divide(scalar));
+                result.addMixedTerm(copy);
+            }
+        }
+        return result;
     }
 
     @Override
@@ -304,7 +293,7 @@ public class Poly {
         // 对混合项排序后比较
         Comparator<MixedTerm> mixedTermComparator = Comparator
             .comparing(MixedTerm::getPower)
-            .thenComparingInt(a -> a.getExpFactors().size());
+            .thenComparingInt(MixedTerm::getExpTermCount);
 
         thisNonZeroMixed.sort(mixedTermComparator);
         otherNonZeroMixed.sort(mixedTermComparator);

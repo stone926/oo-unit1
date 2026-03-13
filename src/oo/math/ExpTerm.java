@@ -1,28 +1,33 @@
 package oo.math;
 
 import java.math.BigInteger;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
 
 public class ExpTerm {
 
-    private String innerPoly;
+    private Poly innerPoly;
     private BigInteger exponent;
     private boolean needsParentheses;
 
-    public ExpTerm(String innerPoly, BigInteger exponent, boolean needsParentheses) {
+    public ExpTerm(Poly innerPoly, BigInteger exponent, boolean needsParentheses) {
         this.setInnerPoly(innerPoly);
         this.setExponent(exponent);
         this.setNeedsParentheses(needsParentheses);
     }
 
-    public ExpTerm copy() {
-        return new ExpTerm(innerPoly, exponent, needsParentheses);
+    public static List<ExpTerm> sortedCopy(List<ExpTerm> expTerms) {
+        List<ExpTerm> sorted = new ArrayList<>(expTerms);
+        sorted.sort(Comparator.comparing(et -> et.getInnerPoly().toString()));
+        return sorted;
     }
 
-    public String getInnerPoly() {
+    public Poly getInnerPoly() {
         return innerPoly;
     }
 
-    public void setInnerPoly(String innerPoly) {
+    public void setInnerPoly(Poly innerPoly) {
         this.innerPoly = innerPoly;
     }
 
@@ -63,6 +68,23 @@ public class ExpTerm {
             sb.append("(").append(innerPoly).append(")");
         } else {
             sb.append(innerPoly);
+        }
+        sb.append(")");
+        if (!exponent.equals(BigInteger.ONE)) {
+            sb.append("^").append(exponent);
+        }
+        return sb.toString();
+    }
+
+    public static String format(Poly inner, BigInteger exponent) {
+        boolean needsParentheses = inner.isPolynomial();
+        String innerStr = inner.toString();
+        StringBuilder sb = new StringBuilder();
+        sb.append("exp(");
+        if (needsParentheses) {
+            sb.append("(").append(innerStr).append(")");
+        } else {
+            sb.append(innerStr);
         }
         sb.append(")");
         if (!exponent.equals(BigInteger.ONE)) {
