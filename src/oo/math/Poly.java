@@ -92,7 +92,7 @@ public class Poly {
     }
 
     // 添加exp项: coeff * exp(inner)^exp
-    public void addExpTerm(Poly inner, BigInteger exp, BigInteger coeff, boolean needsParentheses) {
+    public void addExpTerm(Poly inner, BigInteger exp, BigInteger coeff) {
         addMixedTerm(MixedTerm.expOnlyTerm(
             coeff,
             inner,
@@ -215,7 +215,7 @@ public class Poly {
     }
 
     public boolean isPolynomial() {
-        return countNonZeroTerms() > 1;
+        return countNonZeroTerms() > 1 || (countNonZeroTerms() == 1 && !pureTerms.isEmpty());
     }
 
     public boolean isZero() {

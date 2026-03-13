@@ -31,7 +31,7 @@ public class ExpFactor implements Factor {
         }
 
         Poly result = new Poly();
-        result.addExpTerm(innerPoly, exponent, BigInteger.ONE, false);
+        result.addExpTerm(innerPoly, exponent, BigInteger.ONE);
         return result;
     }
 

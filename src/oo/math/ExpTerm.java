@@ -9,12 +9,10 @@ public class ExpTerm {
 
     private Poly innerPoly;
     private BigInteger exponent;
-    private boolean needsParentheses;
 
     public ExpTerm(Poly innerPoly, BigInteger exponent, boolean needsParentheses) {
         this.setInnerPoly(innerPoly);
         this.setExponent(exponent);
-        this.setNeedsParentheses(needsParentheses);
     }
 
     public static List<ExpTerm> sortedCopy(List<ExpTerm> expTerms) {
@@ -39,14 +37,6 @@ public class ExpTerm {
         this.exponent = exponent;
     }
 
-    public boolean isNeedsParentheses() {
-        return needsParentheses;
-    }
-
-    public void setNeedsParentheses(boolean needsParentheses) {
-        this.needsParentheses = needsParentheses;
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {
@@ -64,7 +54,7 @@ public class ExpTerm {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("exp(");
-        if (needsParentheses) {
+        if (innerPoly.isPolynomial()) {
             sb.append("(").append(innerPoly).append(")");
         } else {
             sb.append(innerPoly);
@@ -77,11 +67,10 @@ public class ExpTerm {
     }
 
     public static String format(Poly inner, BigInteger exponent) {
-        boolean needsParentheses = inner.isPolynomial();
         String innerStr = inner.toString();
         StringBuilder sb = new StringBuilder();
         sb.append("exp(");
-        if (needsParentheses) {
+        if (inner.isPolynomial()) {
             sb.append("(").append(innerStr).append(")");
         } else {
             sb.append(innerStr);

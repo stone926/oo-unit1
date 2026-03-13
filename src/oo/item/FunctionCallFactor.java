@@ -4,6 +4,7 @@ import oo.math.Poly;
 
 import java.math.BigInteger;
 
+// TODO: f(x) 调用时替换有问题
 public class FunctionCallFactor implements Factor {
 
     private Factor argument;
@@ -67,7 +68,7 @@ public class FunctionCallFactor implements Factor {
             }
 
             Poly result = new Poly();
-            result.addExpTerm(innerPoly, ef.getExponent(), BigInteger.ONE, false);
+            result.addExpTerm(innerPoly, ef.getExponent(), BigInteger.ONE);
             return result.power(1); // already includes exponent
         } else {
             return factor.toSimplifiedPoly();
