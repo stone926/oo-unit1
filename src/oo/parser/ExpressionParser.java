@@ -18,7 +18,6 @@ public class ExpressionParser {
 
     private final List<String> tokens;
     private int pos = 0;
-    private final Expression expression = new Expression();
     private Expression functionDef = null;
 
     public ExpressionParser(String expression) {
@@ -32,19 +31,25 @@ public class ExpressionParser {
 
     // 表达式 → [加减] 项 | 表达式 加减 项
     public Expression parse() {
-        String firstToken = peekToken();
+        return parseExpression();
+    }
+
+    private Expression parseExpression() {
+        Expression expression = new Expression();
+        String firstToken = peekToken("+ or - or term");
         Sign firstSign = Sign.PLUS;
 
+        // 前导符号
         if (isPlusMinus(firstToken)) {
             firstSign = Sign.from(firstToken);
-            nextToken();
+            nextToken("+ or -");
         }
 
         Term firstTerm = parseTerm();
         expression.addPair(new Expression.Pair(firstSign, firstTerm));
 
         while (peekToken() != null && isPlusMinus(peekToken())) {
-            String signToken = nextToken();
+            String signToken = nextToken("+ or -");
             Sign sign = Sign.from(signToken);
             Term term = parseTerm();
             expression.addPair(new Expression.Pair(sign, term));
@@ -57,22 +62,19 @@ public class ExpressionParser {
     // 项 → [加减] 因子 ['*' 因子]
     public Term parseTerm() {
         Term term = new Term(Sign.PLUS);
-        String token = peekToken();
+        String firstToken = peekToken("+ or - or factor");
 
-        // 处理前导符号
-        if (isPlusMinus(token)) {
-            term.setSign(Sign.from(token));
-            nextToken();
-            token = peekToken();
+        // 前导符号
+        if (isPlusMinus(firstToken)) {
+            term.setSign(Sign.from(firstToken));
+            nextToken("+ or -");
         }
 
-        // 解析第一个因子
         Factor factor = parseFactor();
         term.addFactor(factor);
 
-        // 解析后续因子
         while (peekToken() != null && "*".equals(peekToken())) {
-            nextToken(); // 消费 '*'
+            nextToken("*");
             factor = parseFactor();
             term.addFactor(factor);
         }
@@ -101,16 +103,14 @@ public class ExpressionParser {
     }
 
     public ConstFactor parseConstFactor() {
-        String token = peekToken();
+        String token = nextToken("+ or - or number");
         Sign sign = Sign.PLUS;
 
         if (isPlusMinus(token)) {
             sign = Sign.from(token);
-            nextToken();
-            token = peekToken();
+            token = nextToken("number");
         }
 
-        nextToken();
         BigInteger value = new BigInteger(token);
         if (sign == Sign.MINUS) {
             value = value.negate();
@@ -120,72 +120,87 @@ public class ExpressionParser {
     }
 
     public VarFactor parseVarFactor() {
-        nextToken();
-
-        BigInteger exponent = BigInteger.ONE;
-
-        if ("^".equals(peekToken())) {
-            nextToken();
-            String token = peekToken();
-
-            if ("+".equals(token)) {
-                nextToken();
-                token = peekToken();
-            }
-
-            nextToken();
-            exponent = new BigInteger(token);
-        }
-
+        nextToken("x");
+        BigInteger exponent = parseExponent();
         return new VarFactor(exponent);
     }
 
     public ExpressionFactor parseExpressionFactor() {
-        nextToken();
+        nextToken("(");
 
         Expression expr = parseExpression();
 
-        nextToken();
+        nextToken(")");
 
-        BigInteger exponent = BigInteger.ONE;
-
-        if ("^".equals(peekToken())) {
-            nextToken();
-            String token = peekToken();
-
-            if ("+".equals(token)) {
-                nextToken();
-                token = peekToken();
-            }
-
-            nextToken();
-            exponent = new BigInteger(token);
-        }
+        BigInteger exponent = parseExponent();
 
         return new ExpressionFactor(expr, exponent);
     }
 
-    private Expression parseExpression() {
-        Expression expr = new Expression();
-        String firstToken = peekToken();
-        Sign firstSign = Sign.PLUS;
+    // 指数函数 → 'exp' '(' 因子 ')' ['^' 指数]
+    public ExpFactor parseExpFactor() {
+        nextToken("exp");
+        nextToken("(");
 
-        if (isPlusMinus(firstToken)) {
-            firstSign = Sign.from(firstToken);
-            nextToken();
+        Factor innerFactor = parseFactor();
+
+        nextToken(")");
+
+        BigInteger exponent = parseExponent();
+
+        return new ExpFactor(innerFactor, exponent);
+    }
+
+    private BigInteger parseExponent() {
+        BigInteger exponent = BigInteger.ONE;
+        if ("^".equals(peekToken())) {
+            nextToken("^");
+            String token = peekToken("+ or number");
+            if ("+".equals(token)) {
+                nextToken("+");
+                token = peekToken("number");
+            }
+            nextToken("number");
+            exponent = new BigInteger(token);
         }
+        return exponent;
+    }
 
-        Term firstTerm = parseTerm();
-        expr.addPair(new Expression.Pair(firstSign, firstTerm));
+    // 选择式因子 → '[' '(' 因子 '==' 因子 ')' '?' 因子 ':' 因子 ']'
+    public SelectionFactor parseSelectionFactor() {
+        nextToken("[");
+        nextToken("(");
 
-        while (peekToken() != null && isPlusMinus(peekToken())) {
-            String signToken = nextToken();
-            Sign sign = Sign.from(signToken);
-            Term term = parseTerm();
-            expr.addPair(new Expression.Pair(sign, term));
-        }
+        Factor left = parseFactor();
 
-        return expr;
+        nextToken("==");
+
+        Factor right = parseFactor();
+
+        nextToken(")");
+        nextToken("?");
+
+        Factor onTrue = parseFactor();
+
+        nextToken(":");
+
+        Factor onFalse = parseFactor();
+
+        nextToken("]");
+
+        return new SelectionFactor(left, right, onTrue, onFalse);
+    }
+
+    // 函数调用 → 'f' '(' 因子 ')'
+    public FunctionCallFactor parseFunctionCallFactor() {
+        nextToken("f");
+        nextToken("(");
+
+        Factor argument = parseFactor();
+
+        nextToken(")");
+
+        return new FunctionCallFactor(argument, functionDef);
     }
 
     private String nextToken() {
@@ -195,6 +210,10 @@ public class ExpressionParser {
         return tokens.get(pos++);
     }
 
+    private String nextToken(String consumed) {
+        return nextToken();
+    }
+
     private String peekToken() {
         if (pos >= tokens.size()) {
             return null;
@@ -202,69 +221,12 @@ public class ExpressionParser {
         return tokens.get(pos);
     }
 
+    private String peekToken(String expected) {
+        return peekToken();
+    }
+
     private boolean isPlusMinus(String s) {
         return "+".equals(s) || "-".equals(s);
-    }
-
-    // 指数函数 → 'exp' '(' 因子 ')' ['^' 指数]
-    public ExpFactor parseExpFactor() {
-        nextToken(); // 消费 exp
-        nextToken(); // 消费 (
-
-        Factor innerFactor = parseFactor();
-
-        nextToken(); // 消费 )
-
-        BigInteger exponent = BigInteger.ONE;
-        if ("^".equals(peekToken())) {
-            nextToken(); // 消费 ^
-            String token = peekToken();
-            if ("+".equals(token)) {
-                nextToken();
-                token = peekToken();
-            }
-            nextToken();
-            exponent = new BigInteger(token);
-        }
-
-        return new ExpFactor(innerFactor, exponent);
-    }
-
-    // 选择式因子 → '[' '(' 因子 '==' 因子 ')' '?' 因子 ':' 因子 ']'
-    public SelectionFactor parseSelectionFactor() {
-        nextToken(); // 消费 [
-        nextToken(); // 消费 (
-
-        Factor left = parseFactor();
-
-        nextToken(); // 消费 ==
-
-        Factor right = parseFactor();
-
-        nextToken(); // 消费 )
-        nextToken(); // 消费 ?
-
-        Factor onTrue = parseFactor();
-
-        nextToken(); // 消费 :
-
-        Factor onFalse = parseFactor();
-
-        nextToken(); // 消费 ]
-
-        return new SelectionFactor(left, right, onTrue, onFalse);
-    }
-
-    // 函数调用 → 'f' '(' 因子 ')'
-    public FunctionCallFactor parseFunctionCallFactor() {
-        nextToken(); // 消费 f
-        nextToken(); // 消费 (
-
-        Factor argument = parseFactor();
-
-        nextToken(); // 消费 )
-
-        return new FunctionCallFactor(argument, functionDef);
     }
 
 }

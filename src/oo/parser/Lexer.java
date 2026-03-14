@@ -17,26 +17,12 @@ public class Lexer {
         }
     }
 
-    public String getNumber() {
-        StringBuilder sb = new StringBuilder();
-        while (pos < expression.length() && Character.isDigit(expression.charAt(pos))) {
-            sb.append(expression.charAt(pos));
-            pos++;
-        }
-        String num = sb.toString();
-        return num.isEmpty() ? "0" : num;
-    }
-
     public String next() {
         if (pos >= expression.length()) {
             return null;
         }
         char curChar = expression.charAt(pos);
-        if (curChar == '+' || curChar == '-' || curChar == '(' ||
-            curChar == ')' || curChar == '*' || curChar == '^' ||
-            curChar == 'x' || curChar == '[' || curChar == ']' ||
-            curChar == '?' || curChar == ':'
-        ) {
+        if ("+-()*^x[]?:".contains(String.valueOf(curChar))) {
             pos++;
             return String.valueOf(curChar);
         } else if (curChar == '=') {
@@ -63,6 +49,16 @@ public class Lexer {
             pos++;
         }
         return sb.toString();
+    }
+
+    public String getNumber() {
+        StringBuilder sb = new StringBuilder();
+        while (pos < expression.length() && Character.isDigit(expression.charAt(pos))) {
+            sb.append(expression.charAt(pos));
+            pos++;
+        }
+        String num = sb.toString();
+        return num.isEmpty() ? "0" : num;
     }
 
     public ArrayList<String> getTokens() {
