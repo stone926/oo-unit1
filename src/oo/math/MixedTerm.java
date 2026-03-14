@@ -80,7 +80,7 @@ public class MixedTerm {
         }
         expTerms.clear();
         if (!combined.isZero()) {
-            expTerms.add(new ExpTerm(combined, BigInteger.ONE, combined.isPolynomial()));
+            expTerms.add(new ExpTerm(combined, BigInteger.ONE));
         }
     }
 

@@ -10,7 +10,7 @@ public class ExpTerm {
     private Poly innerPoly;
     private BigInteger exponent;
 
-    public ExpTerm(Poly innerPoly, BigInteger exponent, boolean needsParentheses) {
+    public ExpTerm(Poly innerPoly, BigInteger exponent) {
         this.setInnerPoly(innerPoly);
         this.setExponent(exponent);
     }
@@ -52,28 +52,16 @@ public class ExpTerm {
 
     @Override
     public String toString() {
-        StringBuilder sb = new StringBuilder();
-        sb.append("exp(");
-        if (innerPoly.isPolynomial()) {
-            sb.append("(").append(innerPoly).append(")");
-        } else {
-            sb.append(innerPoly);
-        }
-        sb.append(")");
-        if (!exponent.equals(BigInteger.ONE)) {
-            sb.append("^").append(exponent);
-        }
-        return sb.toString();
+        return format(innerPoly, exponent);
     }
 
     public static String format(Poly inner, BigInteger exponent) {
-        String innerStr = inner.toString();
         StringBuilder sb = new StringBuilder();
         sb.append("exp(");
-        if (inner.isPolynomial()) {
-            sb.append("(").append(innerStr).append(")");
+        if (inner.needParentheses()) {
+            sb.append("(").append(inner).append(")");
         } else {
-            sb.append(innerStr);
+            sb.append(inner);
         }
         sb.append(")");
         if (!exponent.equals(BigInteger.ONE)) {

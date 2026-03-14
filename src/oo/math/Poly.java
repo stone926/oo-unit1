@@ -10,6 +10,7 @@ import java.util.TreeMap;
 
 public class Poly {
 
+    // map: exponent -> coefficient
     private final Map<BigInteger, BigInteger> pureTerms;
     private final List<MixedTerm> mixedTerms;
 
@@ -214,8 +215,16 @@ public class Poly {
         return result;
     }
 
-    public boolean isPolynomial() {
-        return countNonZeroTerms() > 1 || (countNonZeroTerms() == 1 && !pureTerms.isEmpty());
+    // 多项式或唯一a*x^n (a≠1, n≠0)时有括号
+    // 纯数、纯exp、纯x^n无括号
+    public boolean needParentheses() {
+        return countNonZeroTerms() > 1 ||
+            (countNonZeroTerms() == 1 &&
+                !pureTerms.isEmpty() &&
+                pureTerms.entrySet().stream().allMatch(
+                    e -> !e.getKey().equals(BigInteger.ZERO)
+                        && !e.getValue().equals(BigInteger.ONE)
+                ));
     }
 
     public boolean isZero() {
