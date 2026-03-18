@@ -8,8 +8,8 @@ import java.util.Map;
 import java.util.TreeMap;
 
 /**
- * pureTerms: map(exp -> coeff)，表示不含exp的、只由形如a*x^n的项构成的多项式
- * mixedTerm: coeff * x^pow * exp(poly)，其中exp(poly)可以是纯exp项，也可以是混合项
+ * pureTerms: map{exp -> coeff}，表示不含exp的、只由形如a*x^n的项构成的多项式
+ * mixedTerm: coeff * x^pow * exp(poly)
  */
 public class Poly implements Arithmetic<Poly, Integer> {
 
@@ -322,61 +322,8 @@ public class Poly implements Arithmetic<Poly, Integer> {
         if (this == obj) { return true; }
         if (!(obj instanceof Poly)) { return false; }
         Poly other = (Poly) obj;
-
-        // 比较纯多项式项（只比较非零项）
-        Map<BigInteger, BigInteger> thisNonZero = getNonZeroPureTerms();
-        Map<BigInteger, BigInteger> otherNonZero = other.getNonZeroPureTerms();
-
-        if (!thisNonZero.equals(otherNonZero)) {
-            return false;
-        }
-
-        // 比较混合项
-        List<MixedTerm> thisNonZeroMixed = getNonZeroMixedTerms();
-        List<MixedTerm> otherNonZeroMixed = other.getNonZeroMixedTerms();
-
-        if (thisNonZeroMixed.size() != otherNonZeroMixed.size()) {
-            return false;
-        }
-
-        // 对混合项排序后比较
-        Comparator<MixedTerm> mixedTermComparator = Comparator
-            .comparing(MixedTerm::getPower)
-            .thenComparing(MixedTerm::getCoeff)
-            .thenComparing((a, b) -> {
-                if (a.equals(b)) {
-                    return 0;
-                }
-                ArrayList<Map.Entry<BigInteger, BigInteger>> pureTerms1 = new ArrayList<>(a.getExpTerm().getInner().getNonZeroPureTerms().entrySet());
-                ArrayList<Map.Entry<BigInteger, BigInteger>> pureTerms2 = new ArrayList<>(b.getExpTerm().getInner().getNonZeroPureTerms().entrySet());
-                for (int i = 0; i < pureTerms1.size(); i++) {
-                    Map.Entry<BigInteger, BigInteger> term1 = pureTerms1.get(i);
-                    Map.Entry<BigInteger, BigInteger> term2 = pureTerms2.get(i);
-                    int cmp1 = term1.getKey().compareTo(term2.getKey());
-                    if (cmp1 > 0) {
-                        return 1;
-                    } else if (cmp1 < 0) {
-                        return -1;
-                    } else {
-                        int cmp2 = term1.getValue().compareTo(term2.getValue());
-                        if (cmp2 != 0) {
-                            return cmp2;
-                        }
-                    }
-                }
-                return 1;
-            });
-
-        thisNonZeroMixed.sort(mixedTermComparator);
-        otherNonZeroMixed.sort(mixedTermComparator);
-
-        for (int i = 0; i < thisNonZeroMixed.size(); i++) {
-            if (!thisNonZeroMixed.get(i).equals(otherNonZeroMixed.get(i))) {
-                return false;
-            }
-        }
-
-        return true;
+        Poly minus = this.add(other.multiplyByScalar(BigInteger.ONE.negate()));
+        return minus.isZero();
     }
 
     @Override
