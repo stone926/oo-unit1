@@ -1,0 +1,7 @@
+1
+f(x)=exp(exp(x^2))+3*x
+f((x*exp((x+1))))
+exp(exp(x^2*exp((2*x+2))))+3*x*exp((x+1))
+
+x^2*exp((2*x+2))
+---

@@ -5,37 +5,34 @@ import java.util.ArrayList;
 import java.util.List;
 
 // 混合： coeff * x^power * exp(poly1)^exp1 * exp(poly2)^exp2 * ...
+// TODO: 去掉expTerms的List，直接全部乘到一起
 public class MixedTerm {
 
-    private BigInteger coefficient;
+    private BigInteger coeff;
     private BigInteger power;
     private List<ExpTerm> expTerms;
 
-    public MixedTerm(BigInteger coefficient, BigInteger power) {
-        this.setCoefficient(coefficient);
+    public MixedTerm(BigInteger coeff, BigInteger power) {
+        this.setCoeff(coeff);
         this.setPower(power);
         this.setExpTerms(new ArrayList<>());
     }
 
     public MixedTerm copy() {
-        MixedTerm copy = new MixedTerm(getCoefficient(), getPower());
+        MixedTerm copy = new MixedTerm(getCoeff(), getPower());
         copy.mergeExpTermsFrom(this.expTerms);
         return copy;
     }
 
-    public static MixedTerm expOnlyTerm(
-        BigInteger coefficient,
-        Poly innerPoly,
-        BigInteger exponent
-    ) {
-        MixedTerm term = new MixedTerm(coefficient, BigInteger.ZERO);
-        term.addExpTerm(innerPoly, exponent);
+    public static MixedTerm expOnlyTerm(BigInteger coeff, Poly inner, BigInteger exponent) {
+        MixedTerm term = new MixedTerm(coeff, BigInteger.ZERO);
+        term.addExpTerm(inner, exponent);
         return term;
     }
 
     public MixedTerm multiplyByPureTerm(BigInteger coefficient, BigInteger power) {
         MixedTerm newTerm = new MixedTerm(
-            this.coefficient.multiply(coefficient),
+            this.coeff.multiply(coefficient),
             this.power.add(power)
         );
         newTerm.mergeExpTermsFrom(this.expTerms);
@@ -44,7 +41,7 @@ public class MixedTerm {
 
     public MixedTerm multiply(MixedTerm other) {
         MixedTerm newTerm = new MixedTerm(
-            this.coefficient.multiply(other.coefficient),
+            this.coeff.multiply(other.coeff),
             this.power.add(other.power)
         );
         newTerm.mergeExpTermsFrom(this.expTerms);
@@ -55,7 +52,7 @@ public class MixedTerm {
     public MixedTerm pow(int n) {
         BigInteger exponentMultiplier = BigInteger.valueOf(n);
         MixedTerm newTerm = new MixedTerm(
-            this.coefficient.pow(n),
+            this.coeff.pow(n),
             this.power.multiply(exponentMultiplier)
         );
         for (ExpTerm expTerm : this.expTerms) {
@@ -84,12 +81,12 @@ public class MixedTerm {
         }
     }
 
-    public BigInteger getCoefficient() {
-        return coefficient;
+    public BigInteger getCoeff() {
+        return coeff;
     }
 
-    public void setCoefficient(BigInteger coefficient) {
-        this.coefficient = coefficient;
+    public void setCoeff(BigInteger coeff) {
+        this.coeff = coeff;
     }
 
     public BigInteger getPower() {
@@ -108,10 +105,19 @@ public class MixedTerm {
         this.expTerms = expTerms;
     }
 
+    /**
+     * 判断是否没有exp项
+     * @return 若没有exp，返回true，否则false
+     */
     public boolean isPure() {
         return expTerms.isEmpty();
     }
 
+    /**
+     * 忽略coeff，比较x^n部分和全体exp是否相同
+     * @param other 待比较的MixedTerm
+     * @return 忽略coeff时，若相同，返回true，否则false
+     */
     public boolean structureEquals(MixedTerm other) {
         if (!this.power.equals(other.power)) {
             return false;
@@ -141,7 +147,7 @@ public class MixedTerm {
         }
         MixedTerm other = (MixedTerm) obj;
 
-        if (!this.coefficient.equals(other.coefficient)) {
+        if (!this.coeff.equals(other.coeff)) {
             return false;
         }
         return structureEquals(other);
@@ -151,10 +157,10 @@ public class MixedTerm {
     public String toString() {
         StringBuilder sb = new StringBuilder();
 
-        if (coefficient.equals(BigInteger.ONE.negate())) {
+        if (coeff.equals(BigInteger.ONE.negate())) {
             sb.append("-");
-        } else if (!coefficient.equals(BigInteger.ONE)) {
-            sb.append(coefficient).append("*");
+        } else if (!coeff.equals(BigInteger.ONE)) {
+            sb.append(coeff).append("*");
         }
 
         if (!power.equals(BigInteger.ZERO)) {

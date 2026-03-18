@@ -56,7 +56,7 @@ public class Poly {
     private List<MixedTerm> getNonZeroMixedTerms() {
         List<MixedTerm> nonZeroMixed = new ArrayList<>();
         for (MixedTerm term : mixedTerms) {
-            if (isNonZero(term.getCoefficient())) {
+            if (isNonZero(term.getCoeff())) {
                 nonZeroMixed.add(term);
             }
         }
@@ -71,7 +71,7 @@ public class Poly {
             }
         }
         for (MixedTerm term : mixedTerms) {
-            if (isNonZero(term.getCoefficient())) {
+            if (isNonZero(term.getCoeff())) {
                 count++;
             }
         }
@@ -80,12 +80,12 @@ public class Poly {
 
     public void addMixedTerm(MixedTerm term) {
         if (term.isPure()) {
-            addPureTerm(term.getPower(), term.getCoefficient());
+            addPureTerm(term.getPower(), term.getCoeff());
             return;
         }
         for (MixedTerm mt : mixedTerms) {
             if (mt.structureEquals(term)) {
-                mt.setCoefficient(mt.getCoefficient().add(term.getCoefficient()));
+                mt.setCoeff(mt.getCoeff().add(term.getCoeff()));
                 return;
             }
         }
@@ -130,7 +130,7 @@ public class Poly {
 
         for (MixedTerm term : mixedTerms) {
             MixedTerm newTerm = term.copy();
-            newTerm.setCoefficient(newTerm.getCoefficient().multiply(scalar));
+            newTerm.setCoeff(newTerm.getCoeff().multiply(scalar));
             result.mixedTerms.add(newTerm);
         }
 
@@ -215,16 +215,22 @@ public class Poly {
         return result;
     }
 
-    // 多项式或唯一a*x^n (a≠1, n≠0)时有括号
-    // 纯数、纯exp、纯x^n无括号
+    /**
+     * 多项式或唯一a*x^n (a≠1, n≠0)时有括号，
+     * 仅有一个x和exp混合项时有括号，
+     * 纯数、纯exp、纯x^n无括号
+     * @return 当该Poly处于exp之中时，若应该外加括号，返回true，否则false
+     */
     public boolean needParentheses() {
-        return countNonZeroTerms() > 1 ||
-            (countNonZeroTerms() == 1 &&
+        int cnt = countNonZeroTerms();
+        return cnt > 1 ||
+            (cnt == 1 &&
                 !pureTerms.isEmpty() &&
                 pureTerms.entrySet().stream().allMatch(
                     e -> !e.getKey().equals(BigInteger.ZERO)
-                        && !e.getValue().equals(BigInteger.ONE)
-                ));
+                        && !e.getValue().equals(BigInteger.ONE))
+            ) ||
+            (cnt == 1 && mixedTerms.size() == 1 && !mixedTerms.get(0).getPower().equals(BigInteger.ZERO));
     }
 
     public boolean isZero() {
@@ -240,8 +246,8 @@ public class Poly {
             }
         }
         for (MixedTerm term : mixedTerms) {
-            if (isNonZero(term.getCoefficient())) {
-                BigInteger abs = term.getCoefficient().abs();
+            if (isNonZero(term.getCoeff())) {
+                BigInteger abs = term.getCoeff().abs();
                 gcd = gcd.equals(BigInteger.ZERO) ? abs : gcd.gcd(abs);
             }
         }
@@ -256,9 +262,9 @@ public class Poly {
             }
         }
         for (MixedTerm term : mixedTerms) {
-            if (isNonZero(term.getCoefficient())) {
+            if (isNonZero(term.getCoeff())) {
                 MixedTerm copy = term.copy();
-                copy.setCoefficient(copy.getCoefficient().divide(scalar));
+                copy.setCoeff(copy.getCoeff().divide(scalar));
                 result.addMixedTerm(copy);
             }
         }
@@ -363,10 +369,10 @@ public class Poly {
 
         // exp
         for (MixedTerm mixedTerm : mixedTerms) {
-            if (!isNonZero(mixedTerm.getCoefficient())) {
+            if (!isNonZero(mixedTerm.getCoeff())) {
                 continue;
             }
-            if (!first && mixedTerm.getCoefficient().compareTo(BigInteger.ZERO) > 0) {
+            if (!first && mixedTerm.getCoeff().compareTo(BigInteger.ZERO) > 0) {
                 sb.append("+");
             }
             first = false;
