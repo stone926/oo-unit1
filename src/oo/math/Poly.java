@@ -3,14 +3,16 @@ package oo.math;
 import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.TreeMap;
 
-public class Poly {
+/**
+ * pureTerms: map(exp -> coeff)，表示不含exp的、只由形如a*x^n的项构成的多项式
+ * mixedTerm: coeff * x^pow * exp(poly)，其中exp(poly)可以是纯exp项，也可以是混合项
+ */
+public class Poly implements Arithmetic<Poly, Integer> {
 
-    // map: exponent -> coefficient
     private final Map<BigInteger, BigInteger> pureTerms;
     private final List<MixedTerm> mixedTerms;
 
@@ -35,24 +37,44 @@ public class Poly {
         return constant(BigInteger.ONE);
     }
 
-    public void addPureTerm(BigInteger exponent, BigInteger coefficient) {
-        pureTerms.put(exponent, pureTerms.getOrDefault(exponent, BigInteger.ZERO).add(coefficient));
+    /**
+     * 与形如coeff*x^exponent的纯单项式相加，其中coeff和exponent可以为0，
+     * 如果可以合并同类项，则合并，否则创建新项
+     *
+     * @param exponent 纯单项式的指数
+     * @param coeff    纯单项式的系数
+     */
+    public void addPureTerm(BigInteger exponent, BigInteger coeff) {
+        if (coeff.equals(BigInteger.ZERO)) {
+            return;
+        }
+        pureTerms.put(exponent, pureTerms.getOrDefault(exponent, BigInteger.ZERO).add(coeff));
     }
 
     private static boolean isNonZero(BigInteger coefficient) {
         return !coefficient.equals(BigInteger.ZERO);
     }
 
-    private List<Map.Entry<BigInteger, BigInteger>> getNonZeroPureTerms() {
-        List<Map.Entry<BigInteger, BigInteger>> nonZeroPure = new ArrayList<>();
+    /**
+     * 获得所有非零纯项（即系数非零）
+     *
+     * @return 所有非零纯项
+     */
+    private Map<BigInteger, BigInteger> getNonZeroPureTerms() {
+        Map<BigInteger, BigInteger> nonZeroPure = new TreeMap<>(Comparator.reverseOrder());
         for (Map.Entry<BigInteger, BigInteger> entry : pureTerms.entrySet()) {
             if (isNonZero(entry.getValue())) {
-                nonZeroPure.add(entry);
+                nonZeroPure.put(entry.getKey(), entry.getValue());
             }
         }
         return nonZeroPure;
     }
 
+    /**
+     * 获得所有非零混合项（即系数非零）
+     *
+     * @return 所有非零混合项
+     */
     private List<MixedTerm> getNonZeroMixedTerms() {
         List<MixedTerm> nonZeroMixed = new ArrayList<>();
         for (MixedTerm term : mixedTerms) {
@@ -63,6 +85,11 @@ public class Poly {
         return nonZeroMixed;
     }
 
+    /**
+     * 获得非零纯项与非零混合项总数
+     *
+     * @return 非零纯项与非零混合项总数
+     */
     private int countNonZeroTerms() {
         int count = 0;
         for (Map.Entry<BigInteger, BigInteger> entry : pureTerms.entrySet()) {
@@ -78,27 +105,38 @@ public class Poly {
         return count;
     }
 
+    /**
+     * 与混合项相加，
+     * 如果该项是纯项，则调用addPureTerm方法，否则检查是否可以与现有混合项合并，
+     * 可以合并则合并，否则添加为新项
+     *
+     * @param term 相加的混合项
+     */
     public void addMixedTerm(MixedTerm term) {
         if (term.isPure()) {
             addPureTerm(term.getPower(), term.getCoeff());
             return;
         }
-        for (MixedTerm mt : mixedTerms) {
+        for (int i = 0; i < mixedTerms.size(); i++) {
+            MixedTerm mt = mixedTerms.get(i);
             if (mt.structureEquals(term)) {
-                mt.setCoeff(mt.getCoeff().add(term.getCoeff()));
+                mixedTerms.remove(i);
+                mixedTerms.add(mt.add(term));
                 return;
             }
         }
         mixedTerms.add(term);
     }
 
-    // 添加exp项: coeff * exp(inner)^exp
-    public void addExpTerm(Poly inner, BigInteger exp, BigInteger coeff) {
-        addMixedTerm(MixedTerm.expOnlyTerm(
-            coeff,
-            inner,
-            exp
-        ));
+    /**
+     * 与纯exp项相加: coeff * exp(inner)^exponent
+     *
+     * @param coeff    exp的系数
+     * @param inner    exp的指数
+     * @param exponent exp的乘方次数
+     */
+    public void addExpTerm(BigInteger coeff, Poly inner, BigInteger exponent) {
+        addMixedTerm(MixedTerm.expOnly(coeff, inner, exponent));
     }
 
     public Poly add(Poly other) {
@@ -124,32 +162,34 @@ public class Poly {
     public Poly multiplyByScalar(BigInteger scalar) {
         Poly result = new Poly();
 
+        // 每个纯项乘常数
         for (Map.Entry<BigInteger, BigInteger> entry : pureTerms.entrySet()) {
             result.pureTerms.put(entry.getKey(), entry.getValue().multiply(scalar));
         }
 
+        // 每个混合项乘常数
         for (MixedTerm term : mixedTerms) {
-            MixedTerm newTerm = term.copy();
-            newTerm.setCoeff(newTerm.getCoeff().multiply(scalar));
-            result.mixedTerms.add(newTerm);
+            result.mixedTerms.add(term.multiplyByScalar(scalar));
         }
 
         return result;
     }
 
+    @Override
     public Poly multiply(Poly other) {
         Poly result = new Poly();
 
         // 纯多项式 * 纯多项式
         for (Map.Entry<BigInteger, BigInteger> e1 : this.pureTerms.entrySet()) {
             for (Map.Entry<BigInteger, BigInteger> e2 : other.pureTerms.entrySet()) {
-                BigInteger exp = e1.getKey().add(e2.getKey());
-                BigInteger coeff = e1.getValue().multiply(e2.getValue());
+                BigInteger exp = e1.getKey().add(e2.getKey()); // 指数相加
+                BigInteger coeff = e1.getValue().multiply(e2.getValue()); // 系数相乘
                 result.addPureTerm(exp, coeff);
             }
         }
 
         // 多项式 * 混合项
+        // a*x^n * (coeff * x^pow * exp(poly)) = (a*coeff) * x^(n+pow) * exp(poly)，
         for (Map.Entry<BigInteger, BigInteger> pureTerm : this.pureTerms.entrySet()) {
             for (MixedTerm mixedTerm : other.mixedTerms) {
                 result.addMixedTerm(
@@ -177,7 +217,8 @@ public class Poly {
         return result;
     }
 
-    public Poly power(int n) {
+    @Override
+    public Poly pow(Integer n) {
         if (n == 0) { return Poly.one(); }
         if (n == 1) { return this; }
 
@@ -219,6 +260,7 @@ public class Poly {
      * 多项式或唯一a*x^n (a≠1, n≠0)时有括号，
      * 仅有一个x和exp混合项时有括号，
      * 纯数、纯exp、纯x^n无括号
+     *
      * @return 当该Poly处于exp之中时，若应该外加括号，返回true，否则false
      */
     public boolean needParentheses() {
@@ -271,6 +313,10 @@ public class Poly {
         return result;
     }
 
+    public Poly copy() {
+        return this.multiplyByScalar(BigInteger.ONE);
+    }
+
     @Override
     public boolean equals(Object obj) {
         if (this == obj) { return true; }
@@ -278,27 +324,15 @@ public class Poly {
         Poly other = (Poly) obj;
 
         // 比较纯多项式项（只比较非零项）
-        Map<BigInteger, BigInteger> thisNonZero = new HashMap<>();
-        Map<BigInteger, BigInteger> otherNonZero = new HashMap<>();
-
-        for (Map.Entry<BigInteger, BigInteger> entry : this.pureTerms.entrySet()) {
-            if (isNonZero(entry.getValue())) {
-                thisNonZero.put(entry.getKey(), entry.getValue());
-            }
-        }
-
-        for (Map.Entry<BigInteger, BigInteger> entry : other.pureTerms.entrySet()) {
-            if (isNonZero(entry.getValue())) {
-                otherNonZero.put(entry.getKey(), entry.getValue());
-            }
-        }
+        Map<BigInteger, BigInteger> thisNonZero = getNonZeroPureTerms();
+        Map<BigInteger, BigInteger> otherNonZero = other.getNonZeroPureTerms();
 
         if (!thisNonZero.equals(otherNonZero)) {
             return false;
         }
 
         // 比较混合项
-        List<MixedTerm> thisNonZeroMixed = this.getNonZeroMixedTerms();
+        List<MixedTerm> thisNonZeroMixed = getNonZeroMixedTerms();
         List<MixedTerm> otherNonZeroMixed = other.getNonZeroMixedTerms();
 
         if (thisNonZeroMixed.size() != otherNonZeroMixed.size()) {
@@ -308,7 +342,30 @@ public class Poly {
         // 对混合项排序后比较
         Comparator<MixedTerm> mixedTermComparator = Comparator
             .comparing(MixedTerm::getPower)
-            .thenComparingInt(MixedTerm::getExpTermCount);
+            .thenComparing(MixedTerm::getCoeff)
+            .thenComparing((a, b) -> {
+                if (a.equals(b)) {
+                    return 0;
+                }
+                ArrayList<Map.Entry<BigInteger, BigInteger>> pureTerms1 = new ArrayList<>(a.getExpTerm().getInner().getNonZeroPureTerms().entrySet());
+                ArrayList<Map.Entry<BigInteger, BigInteger>> pureTerms2 = new ArrayList<>(b.getExpTerm().getInner().getNonZeroPureTerms().entrySet());
+                for (int i = 0; i < pureTerms1.size(); i++) {
+                    Map.Entry<BigInteger, BigInteger> term1 = pureTerms1.get(i);
+                    Map.Entry<BigInteger, BigInteger> term2 = pureTerms2.get(i);
+                    int cmp1 = term1.getKey().compareTo(term2.getKey());
+                    if (cmp1 > 0) {
+                        return 1;
+                    } else if (cmp1 < 0) {
+                        return -1;
+                    } else {
+                        int cmp2 = term1.getValue().compareTo(term2.getValue());
+                        if (cmp2 != 0) {
+                            return cmp2;
+                        }
+                    }
+                }
+                return 1;
+            });
 
         thisNonZeroMixed.sort(mixedTermComparator);
         otherNonZeroMixed.sort(mixedTermComparator);
@@ -326,7 +383,8 @@ public class Poly {
     public String toString() {
         StringBuilder sb = new StringBuilder();
         boolean first = true;
-        List<Map.Entry<BigInteger, BigInteger>> nonZeroPureTerms = getNonZeroPureTerms();
+        List<Map.Entry<BigInteger, BigInteger>> nonZeroPureTerms =
+            new ArrayList<>(getNonZeroPureTerms().entrySet());
 
         // 优化：如果第一项是负数，前提正项
         if (!nonZeroPureTerms.isEmpty() &&

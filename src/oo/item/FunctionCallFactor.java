@@ -51,11 +51,11 @@ public class FunctionCallFactor implements Factor {
     private Poly substituteInFactor(Factor factor, Poly substitution) {
         if (factor instanceof VarFactor) {
             VarFactor vf = (VarFactor) factor;
-            return substitution.power(vf.getExponent().intValue());
+            return substitution.pow(vf.getExponent().intValue());
         } else if (factor instanceof ExpressionFactor) {
             ExpressionFactor ef = (ExpressionFactor) factor;
             Poly innerPoly = substituteAndSimplify(ef.getExpression(), substitution);
-            return innerPoly.power(ef.getExponent().intValue());
+            return innerPoly.pow(ef.getExponent().intValue());
         } else if (factor instanceof ExpFactor) {
             ExpFactor ef = (ExpFactor) factor;
             // Substitute x inside exp inner factor
@@ -67,8 +67,8 @@ public class FunctionCallFactor implements Factor {
             }
 
             Poly result = new Poly();
-            result.addExpTerm(innerPoly, ef.getExponent(), BigInteger.ONE);
-            return result.power(1); // already includes exponent
+            result.addExpTerm(BigInteger.ONE, innerPoly, ef.getExponent());
+            return result.pow(1); // already includes exponent
         } else {
             return factor.toSimplifiedPoly();
         }

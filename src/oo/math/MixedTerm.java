@@ -1,84 +1,111 @@
 package oo.math;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.List;
 
-// 混合： coeff * x^power * exp(poly1)^exp1 * exp(poly2)^exp2 * ...
+// 混合： coeff * x^pow * exp(poly)
 // TODO: 去掉expTerms的List，直接全部乘到一起
-public class MixedTerm {
+public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
 
     private BigInteger coeff;
-    private BigInteger power;
-    private List<ExpTerm> expTerms;
+    private final BigInteger power;
+    private final ExpTerm expTerm;
 
-    public MixedTerm(BigInteger coeff, BigInteger power) {
-        this.setCoeff(coeff);
-        this.setPower(power);
-        this.setExpTerms(new ArrayList<>());
+    public MixedTerm(BigInteger coeff, BigInteger power, ExpTerm expTerm) {
+        this.coeff = coeff;
+        this.power = power;
+        this.expTerm = expTerm;
     }
 
     public MixedTerm copy() {
-        MixedTerm copy = new MixedTerm(getCoeff(), getPower());
-        copy.mergeExpTermsFrom(this.expTerms);
-        return copy;
+        return new MixedTerm(coeff, power, expTerm == null ? null : expTerm.copy());
     }
 
-    public static MixedTerm expOnlyTerm(BigInteger coeff, Poly inner, BigInteger exponent) {
-        MixedTerm term = new MixedTerm(coeff, BigInteger.ZERO);
-        term.addExpTerm(inner, exponent);
-        return term;
+    /**
+     * 构造一个纯exp项的混合项： coeff * exp(poly)^exponent
+     *
+     * @param coeff    exp项的系数
+     * @param inner    exp项的指数
+     * @param exponent exp项的乘方次数
+     * @return 乘方运算过后的新混合项
+     */
+    public static MixedTerm expOnly(BigInteger coeff, Poly inner, BigInteger exponent) {
+        return new MixedTerm(coeff, BigInteger.ZERO, new ExpTerm(inner).pow(exponent));
     }
 
-    public MixedTerm multiplyByPureTerm(BigInteger coefficient, BigInteger power) {
-        MixedTerm newTerm = new MixedTerm(
-            this.coeff.multiply(coefficient),
-            this.power.add(power)
+    /**
+     * coeff1 * x^power1 * exp(poly) * (coeff2 * x^power2) =
+     * (coeff1 * coeff2) * x^(power1 + power2) * exp(poly)
+     *
+     * @param coeff x的系数
+     * @param power x的指数
+     * @return 相乘后的新混合项
+     */
+    public MixedTerm multiplyByPureTerm(BigInteger coeff, BigInteger power) {
+        return new MixedTerm(
+            this.coeff.multiply(coeff), // 系数相乘
+            this.power.add(power),      // 指数相加
+            this.expTerm
         );
-        newTerm.mergeExpTermsFrom(this.expTerms);
-        return newTerm;
     }
 
+    public MixedTerm multiplyByScalar(BigInteger scalar) {
+        return new MixedTerm(
+            this.coeff.multiply(scalar),
+            this.power,
+            this.expTerm
+        );
+    }
+
+    /**
+     * (coeff1 * x^power1 * exp(poly1)) * (coeff2 * x^power2 * exp(poly2))，
+     * coeff相乘，power相加，exp相乘（poly相加）
+     *
+     * @param other 相乘的混合项
+     * @return 相乘后的新混合项
+     */
     public MixedTerm multiply(MixedTerm other) {
-        MixedTerm newTerm = new MixedTerm(
-            this.coeff.multiply(other.coeff),
-            this.power.add(other.power)
+        if (other == null) {
+            return copy();
+        }
+        return new MixedTerm(
+            coeff.multiply(other.coeff),
+            power.add(other.power),
+            expTerm == null ? null : expTerm.multiply(other.expTerm)
         );
-        newTerm.mergeExpTermsFrom(this.expTerms);
-        newTerm.mergeExpTermsFrom(other.expTerms);
-        return newTerm;
     }
 
-    public MixedTerm pow(int n) {
-        BigInteger exponentMultiplier = BigInteger.valueOf(n);
-        MixedTerm newTerm = new MixedTerm(
-            this.coeff.pow(n),
-            this.power.multiply(exponentMultiplier)
+    /**
+     * (coeff * x^pow * exp(poly))^n，coeff^n，pow*n，exp^n（poly*n）
+     *
+     * @param n 乘方次数
+     * @return 乘方后的新混合项
+     */
+    public MixedTerm pow(Integer n) {
+        return new MixedTerm(
+            coeff.pow(n),
+            power.multiply(BigInteger.valueOf(n)),
+            expTerm == null ? null : expTerm.pow(BigInteger.valueOf(n))
         );
-        for (ExpTerm expTerm : this.expTerms) {
-            newTerm.addExpTerm(
-                expTerm.getInnerPoly(),
-                expTerm.getExponent().multiply(exponentMultiplier)
-            );
-        }
-        return newTerm;
     }
 
-    public void addExpTerm(Poly innerPoly, BigInteger exponent) {
-        if (exponent.equals(BigInteger.ZERO)) {
-            return;
+    @Override
+    public MixedTerm add(MixedTerm other) {
+        if (!this.structureEquals(other)) {
+            throw new ArithmeticException("Cannot add MixedTerms with different structures");
         }
-        Poly combined = getCombinedExpInner();
-        Poly scaled = innerPoly.multiplyByScalar(exponent);
-        if (combined == null) {
-            combined = scaled;
-        } else {
-            combined = combined.add(scaled);
-        }
-        expTerms.clear();
-        if (!combined.isZero()) {
-            expTerms.add(new ExpTerm(combined, BigInteger.ONE));
-        }
+        return new MixedTerm(
+            coeff.add(other.coeff), power,
+            expTerm == null ? null : expTerm.copy()
+        );
+    }
+
+    /**
+     * 判断是否没有exp项
+     *
+     * @return 若没有exp，返回true，否则false
+     */
+    public boolean isPure() {
+        return expTerm == null;
     }
 
     public BigInteger getCoeff() {
@@ -93,48 +120,8 @@ public class MixedTerm {
         return power;
     }
 
-    public void setPower(BigInteger power) {
-        this.power = power;
-    }
-
-    public int getExpTermCount() {
-        return expTerms.size();
-    }
-
-    public void setExpTerms(List<ExpTerm> expTerms) {
-        this.expTerms = expTerms;
-    }
-
-    /**
-     * 判断是否没有exp项
-     * @return 若没有exp，返回true，否则false
-     */
-    public boolean isPure() {
-        return expTerms.isEmpty();
-    }
-
-    /**
-     * 忽略coeff，比较x^n部分和全体exp是否相同
-     * @param other 待比较的MixedTerm
-     * @return 忽略coeff时，若相同，返回true，否则false
-     */
-    public boolean structureEquals(MixedTerm other) {
-        if (!this.power.equals(other.power)) {
-            return false;
-        }
-        if (this.expTerms.size() != other.expTerms.size()) {
-            return false;
-        }
-
-        List<ExpTerm> sortedThis = ExpTerm.sortedCopy(this.expTerms);
-        List<ExpTerm> sortedOther = ExpTerm.sortedCopy(other.expTerms);
-
-        for (int i = 0; i < sortedThis.size(); i++) {
-            if (!sortedThis.get(i).equals(sortedOther.get(i))) {
-                return false;
-            }
-        }
-        return true;
+    public ExpTerm getExpTerm() {
+        return expTerm;
     }
 
     @Override
@@ -146,11 +133,32 @@ public class MixedTerm {
             return false;
         }
         MixedTerm other = (MixedTerm) obj;
+        return this.structureEquals(other) && expTerm.equals(other.expTerm);
+    }
 
-        if (!this.coeff.equals(other.coeff)) {
+    /**
+     * 判断结构是否相同：power和expTerm相同（coeff可以不同）
+     *
+     * @param other 要比较结构的对象
+     * @return 非coeff部分是否相同
+     */
+    public boolean structureEquals(MixedTerm other) {
+        if (other == null) {
             return false;
         }
-        return structureEquals(other);
+        if (this == other) {
+            return true;
+        }
+        if (!this.power.equals(other.power)) {
+            return false;
+        }
+        if (this.expTerm == null && other.expTerm == null) {
+            return true;
+        }
+        if (this.expTerm == null || other.expTerm == null) {
+            return false;
+        }
+        return this.expTerm.equals(other.expTerm);
     }
 
     @Override
@@ -186,51 +194,8 @@ public class MixedTerm {
         return sb.toString();
     }
 
-    private void mergeExpTermsFrom(List<ExpTerm> source) {
-        for (ExpTerm expTerm : source) {
-            addExpTerm(expTerm.getInnerPoly(), expTerm.getExponent());
-        }
-    }
-
-    private Poly getCombinedExpInner() {
-        Poly combined = null;
-        for (ExpTerm expTerm : expTerms) {
-            Poly scaled = expTerm.getInnerPoly().multiplyByScalar(expTerm.getExponent());
-            if (combined == null) {
-                combined = scaled;
-            } else {
-                combined = combined.add(scaled);
-            }
-        }
-        return combined;
-    }
-
     private String buildOptimizedExpString() {
-        Poly combined = getCombinedExpInner();
-        if (combined == null || combined.isZero()) {
-            return "";
-        }
-        String best = ExpTerm.format(combined, BigInteger.ONE);
-        int bestLen = best.length();
-
-        BigInteger gcd = combined.gcdOfCoefficients();
-        if (gcd.compareTo(BigInteger.ONE) <= 0) {
-            return best;
-        }
-
-        for (BigInteger divisor : Divisors.of(gcd)) {
-            if (divisor.equals(BigInteger.ONE)) {
-                continue;
-            }
-            Poly reduced = combined.divideByScalar(divisor);
-            String candidate = ExpTerm.format(reduced, divisor);
-            int candidateLen = candidate.length();
-            if (candidateLen < bestLen) {
-                best = candidate;
-                bestLen = candidateLen;
-            }
-        }
-        return best;
+        return expTerm == null ? "" : expTerm.toString();
     }
 
 }

@@ -25,7 +25,7 @@ public class ExpressionFactor implements Factor {
     @Override
     public Poly toSimplifiedPoly() {
         Poly base = expression.toPoly();
-        return base.power(exponent.intValue());
+        return base.pow(exponent.intValue());
     }
 
 }

@@ -1,40 +1,52 @@
 package oo.math;
 
 import java.math.BigInteger;
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.List;
 
-public class ExpTerm {
+public class ExpTerm implements Arithmetic<ExpTerm, BigInteger> {
 
-    private Poly innerPoly;
-    private BigInteger exponent;
+    private final Poly inner;
 
-    public ExpTerm(Poly innerPoly, BigInteger exponent) {
-        this.setInnerPoly(innerPoly);
-        this.setExponent(exponent);
+    public ExpTerm(Poly inner) {
+        this.inner = inner;
     }
 
-    public static List<ExpTerm> sortedCopy(List<ExpTerm> expTerms) {
-        List<ExpTerm> sorted = new ArrayList<>(expTerms);
-        sorted.sort(Comparator.comparing(et -> et.getInnerPoly().toString()));
-        return sorted;
+    @Override
+    public ExpTerm copy() {
+        return new ExpTerm(inner.copy());
     }
 
-    public Poly getInnerPoly() {
-        return innerPoly;
+    /**
+     * 指数项相乘：exp(poly1) * exp(poly2) = exp(poly1 + poly2)
+     *
+     * @param expTerm 相乘的expTerm
+     * @return 乘积的新ExpTerm
+     */
+    @Override
+    public ExpTerm multiply(ExpTerm expTerm) {
+        if (expTerm == null) {
+            return copy();
+        }
+        return new ExpTerm(inner.add(expTerm.inner));
     }
 
-    public void setInnerPoly(Poly innerPoly) {
-        this.innerPoly = innerPoly;
+    /**
+     * 指数项幂：exp(poly)^pow = exp(poly * pow)
+     *
+     * @param power 乘方次数
+     * @return 乘方后的新ExpTerm
+     */
+    @Override
+    public ExpTerm pow(BigInteger power) {
+        return new ExpTerm(inner.multiply(Poly.constant(power)));
     }
 
-    public BigInteger getExponent() {
-        return exponent;
+    @Override
+    public ExpTerm add(ExpTerm other) {
+        throw new ArithmeticException("ExpTerm does not support addition");
     }
 
-    public void setExponent(BigInteger exponent) {
-        this.exponent = exponent;
+    public Poly getInner() {
+        return inner;
     }
 
     @Override
@@ -46,16 +58,11 @@ public class ExpTerm {
             return false;
         }
         ExpTerm other = (ExpTerm) obj;
-
-        return this.innerPoly.equals(other.innerPoly) && this.exponent.equals(other.exponent);
+        return this.inner.equals(other.inner);
     }
 
     @Override
     public String toString() {
-        return format(innerPoly, exponent);
-    }
-
-    public static String format(Poly inner, BigInteger exponent) {
         StringBuilder sb = new StringBuilder();
         sb.append("exp(");
         if (inner.needParentheses()) {
@@ -64,9 +71,6 @@ public class ExpTerm {
             sb.append(inner);
         }
         sb.append(")");
-        if (!exponent.equals(BigInteger.ONE)) {
-            sb.append("^").append(exponent);
-        }
         return sb.toString();
     }
 
