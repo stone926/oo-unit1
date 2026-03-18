@@ -6,14 +6,10 @@ import java.math.BigInteger;
 
 public class ConstFactor implements Factor {
 
-    private BigInteger value;
+    private final BigInteger value;
 
     public ConstFactor(BigInteger value) {
         this.value = value;
-    }
-
-    public BigInteger getValue() {
-        return value;
     }
 
     @Override

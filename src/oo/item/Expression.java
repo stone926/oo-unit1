@@ -8,12 +8,12 @@ import java.util.List;
 
 public class Expression {
 
-    private List<Pair> pairs = new ArrayList<>();
+    private final List<Pair> pairs = new ArrayList<>();
 
     public static class Pair {
 
-        private Sign sign;
-        private Term term;
+        private final Sign sign;
+        private final Term term;
 
         public Pair(Sign sign, Term term) {
             this.sign = sign;

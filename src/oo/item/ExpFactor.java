@@ -6,8 +6,8 @@ import java.math.BigInteger;
 
 public class ExpFactor implements Factor {
 
-    private Factor innerFactor;
-    private BigInteger exponent;
+    private final Factor innerFactor;
+    private final BigInteger exponent;
 
     public ExpFactor(Factor innerFactor, BigInteger exponent) {
         this.innerFactor = innerFactor;

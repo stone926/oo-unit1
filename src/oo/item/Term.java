@@ -6,7 +6,7 @@ import java.util.List;
 public class Term {
 
     private Sign sign;
-    private List<Factor> factors = new ArrayList<>();
+    private final List<Factor> factors = new ArrayList<>();
 
     public Term(Sign sign) {
         this.sign = sign;

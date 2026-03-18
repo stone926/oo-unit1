@@ -120,10 +120,6 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         return power;
     }
 
-    public ExpTerm getExpTerm() {
-        return expTerm;
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {

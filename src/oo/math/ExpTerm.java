@@ -45,10 +45,6 @@ public class ExpTerm implements Arithmetic<ExpTerm, BigInteger> {
         throw new ArithmeticException("ExpTerm does not support addition");
     }
 
-    public Poly getInner() {
-        return inner;
-    }
-
     @Override
     public boolean equals(Object obj) {
         if (this == obj) {

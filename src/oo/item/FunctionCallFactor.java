@@ -6,8 +6,8 @@ import java.math.BigInteger;
 
 public class FunctionCallFactor implements Factor {
 
-    private Factor argument;
-    private Expression functionBody;
+    private final Factor argument;
+    private final Expression functionBody;
 
     public FunctionCallFactor(Factor argument, Expression functionBody) {
         this.argument = argument;

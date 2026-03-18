@@ -6,7 +6,7 @@ import java.math.BigInteger;
 
 public class VarFactor implements Factor {
 
-    private BigInteger exponent;
+    private final BigInteger exponent;
 
     public VarFactor(BigInteger exponent) {
         this.exponent = exponent;

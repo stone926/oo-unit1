@@ -6,8 +6,8 @@ import java.math.BigInteger;
 
 public class ExpressionFactor implements Factor {
 
-    private Expression expression;
-    private BigInteger exponent;
+    private final Expression expression;
+    private final BigInteger exponent;
 
     public ExpressionFactor(Expression expression, BigInteger exponent) {
         this.expression = expression;

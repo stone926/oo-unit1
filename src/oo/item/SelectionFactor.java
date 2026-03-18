@@ -4,10 +4,10 @@ import oo.math.Poly;
 
 public class SelectionFactor implements Factor {
 
-    private Factor left;
-    private Factor right;
-    private Factor onTrue;
-    private Factor onFalse;
+    private final Factor left;
+    private final Factor right;
+    private final Factor onTrue;
+    private final Factor onFalse;
 
     public SelectionFactor(Factor left, Factor right, Factor onTrue, Factor onFalse) {
         this.left = left;
