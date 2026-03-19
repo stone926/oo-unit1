@@ -16,6 +16,22 @@ public class SelectionFactor implements Factor {
         this.onFalse = onFalse;
     }
 
+    public Factor getLeft() {
+        return left;
+    }
+
+    public Factor getRight() {
+        return right;
+    }
+
+    public Factor getOnTrue() {
+        return onTrue;
+    }
+
+    public Factor getOnFalse() {
+        return onFalse;
+    }
+
     @Override
     public Poly toSimplifiedPoly() {
         Poly poly1 = left.toSimplifiedPoly();

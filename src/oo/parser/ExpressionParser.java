@@ -1,11 +1,13 @@
 package oo.parser;
 
 import oo.item.ConstFactor;
+import oo.item.DerivativeFactor;
 import oo.item.ExpFactor;
 import oo.item.Expression;
 import oo.item.ExpressionFactor;
 import oo.item.Factor;
 import oo.item.FunctionCallFactor;
+import oo.item.FunctionRegistry;
 import oo.item.SelectionFactor;
 import oo.item.Sign;
 import oo.item.Term;
@@ -18,28 +20,33 @@ public class ExpressionParser {
 
     private final List<String> tokens;
     private int pos = 0;
-    private Expression functionDef = null;
+    private final FunctionRegistry functionRegistry;
+    private final boolean allowSymbolicRecursiveIndex;
 
-    public ExpressionParser(String expression) {
-        this.tokens = new Lexer(expression).getTokens();
+    public ExpressionParser(String expression, FunctionRegistry functionRegistry) {
+        this(expression, functionRegistry, false);
     }
 
-    public ExpressionParser(String expression, Expression functionDef) {
+    public ExpressionParser(
+        String expression,
+        FunctionRegistry functionRegistry,
+        boolean allowSymbolicRecursiveIndex
+    ) {
         this.tokens = new Lexer(expression).getTokens();
-        this.functionDef = functionDef;
+        this.functionRegistry = functionRegistry;
+        this.allowSymbolicRecursiveIndex = allowSymbolicRecursiveIndex;
     }
 
-    // 表达式 → [加减] 项 | 表达式 加减 项
     public Expression parse() {
         return parseExpression();
     }
 
+    // 表达式 → [加减] 项 | 表达式 加减 项
     private Expression parseExpression() {
         Expression expression = new Expression();
         String firstToken = peekToken("+ or - or term");
         Sign firstSign = Sign.PLUS;
 
-        // 前导符号
         if (isPlusMinus(firstToken)) {
             firstSign = Sign.from(firstToken);
             nextToken("+ or -");
@@ -59,12 +66,10 @@ public class ExpressionParser {
     }
 
     // 项 → [加减] 因子 | 项 '*' 因子
-    // 项 → [加减] 因子 ['*' 因子]
-    public Term parseTerm() {
+    private Term parseTerm() {
         Term term = new Term(Sign.PLUS);
         String firstToken = peekToken("+ or - or factor");
 
-        // 前导符号
         if (isPlusMinus(firstToken)) {
             term.setSign(Sign.from(firstToken));
             nextToken("+ or -");
@@ -85,21 +90,42 @@ public class ExpressionParser {
     private Factor parseFactor() {
         String token = peekToken();
 
-        if ("x".equals(token)) {
+        if ("x".equals(token) || "y".equals(token)) {
             return parseVarFactor();
-        } else if ("(".equals(token)) {
-            return parseExpressionFactor();
-        } else if ("[".equals(token)) {
-            return parseSelectionFactor();
-        } else if ("exp".equals(token)) {
-            return parseExpFactor();
-        } else if ("f".equals(token)) {
-            return parseFunctionCallFactor();
-        } else if (isPlusMinus(token)) {
-            return parseConstFactor();
-        } else {
-            return parseConstFactor();
         }
+        if ("(".equals(token)) {
+            return parseExpressionFactor();
+        }
+        if ("[".equals(token)) {
+            return parseSelectionFactor();
+        }
+        if ("exp".equals(token)) {
+            return parseExpFactor();
+        }
+        if ("f".equals(token)) {
+            return parseFunctionCallFactor();
+        }
+        if ("dx".equals(token) || "dy".equals(token) || "grad".equals(token)) {
+            return parseDerivativeFactor();
+        }
+        return parseConstFactor();
+    }
+
+    private DerivativeFactor parseDerivativeFactor() {
+        String token = nextToken("dx or dy or grad");
+        DerivativeFactor.Type type;
+        if ("dx".equals(token)) {
+            type = DerivativeFactor.Type.DX;
+        } else if ("dy".equals(token)) {
+            type = DerivativeFactor.Type.DY;
+        } else {
+            type = DerivativeFactor.Type.GRAD;
+        }
+
+        nextToken("(");
+        Expression expression = parseExpression();
+        nextToken(")");
+        return new DerivativeFactor(type, expression);
     }
 
     public ConstFactor parseConstFactor() {
@@ -120,20 +146,16 @@ public class ExpressionParser {
     }
 
     public VarFactor parseVarFactor() {
-        nextToken("x");
+        String variableToken = nextToken("x or y");
         BigInteger exponent = parseExponent();
-        return new VarFactor(exponent);
+        return new VarFactor(variableToken.charAt(0), exponent);
     }
 
     public ExpressionFactor parseExpressionFactor() {
         nextToken("(");
-
         Expression expr = parseExpression();
-
         nextToken(")");
-
         BigInteger exponent = parseExponent();
-
         return new ExpressionFactor(expr, exponent);
     }
 
@@ -141,13 +163,9 @@ public class ExpressionParser {
     public ExpFactor parseExpFactor() {
         nextToken("exp");
         nextToken("(");
-
         Factor innerFactor = parseFactor();
-
         nextToken(")");
-
         BigInteger exponent = parseExponent();
-
         return new ExpFactor(innerFactor, exponent);
     }
 
@@ -172,35 +190,60 @@ public class ExpressionParser {
         nextToken("(");
 
         Factor left = parseFactor();
-
         nextToken("==");
-
         Factor right = parseFactor();
 
         nextToken(")");
         nextToken("?");
-
         Factor onTrue = parseFactor();
-
         nextToken(":");
-
         Factor onFalse = parseFactor();
-
         nextToken("]");
 
         return new SelectionFactor(left, right, onTrue, onFalse);
     }
 
-    // 函数调用 → 'f' '(' 因子 ')'
+    // 函数调用 → 'f' '(' 因子 ')' | 'f' '{' 序号 '}' '(' 因子 ')' | 'f' '{' 'n' '-' '1|2' '}' '(' 因子 ')'
     public FunctionCallFactor parseFunctionCallFactor() {
         nextToken("f");
+
+        Integer fixedIndex = null;
+        FunctionCallFactor.RelativeIndex relativeIndex = FunctionCallFactor.RelativeIndex.NONE;
+
+        if ("{".equals(peekToken())) {
+            nextToken("{");
+            String token = nextToken("index");
+
+            if ("n".equals(token)) {
+                if (!allowSymbolicRecursiveIndex) {
+                    throw new RuntimeException("Unexpected Token: Symbolic recursive index is not allowed here");
+                }
+                if ("}".equals(peekToken())) {
+                    nextToken("}");
+                    relativeIndex = FunctionCallFactor.RelativeIndex.N;
+                } else {
+                    String operator = nextToken("-");
+                    String number = nextToken("number");
+                    nextToken("}");
+                    if ("-".equals(operator) && "1".equals(number)) {
+                        relativeIndex = FunctionCallFactor.RelativeIndex.N_MINUS_1;
+                    } else if ("-".equals(operator) && "2".equals(number)) {
+                        relativeIndex = FunctionCallFactor.RelativeIndex.N_MINUS_2;
+                    } else {
+                        throw new RuntimeException("Unexpected Token: Unsupported symbolic recursive index");
+                    }
+                }
+            } else {
+                fixedIndex = Integer.parseInt(token);
+                nextToken("}");
+            }
+        }
+
         nextToken("(");
-
         Factor argument = parseFactor();
-
         nextToken(")");
 
-        return new FunctionCallFactor(argument, functionDef);
+        return new FunctionCallFactor(argument, functionRegistry, fixedIndex, relativeIndex);
     }
 
     private String nextToken() {

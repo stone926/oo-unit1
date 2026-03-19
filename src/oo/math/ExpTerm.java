@@ -15,6 +15,10 @@ public class ExpTerm implements Arithmetic<ExpTerm, BigInteger> {
         return new ExpTerm(inner.copy());
     }
 
+    public Poly getInner() {
+        return inner;
+    }
+
     /**
      * 指数项相乘：exp(poly1) * exp(poly2) = exp(poly1 + poly2)
      *
@@ -71,4 +75,3 @@ public class ExpTerm implements Arithmetic<ExpTerm, BigInteger> {
     }
 
 }
-

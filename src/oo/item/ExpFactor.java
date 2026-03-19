@@ -25,14 +25,7 @@ public class ExpFactor implements Factor {
     @Override
     public Poly toSimplifiedPoly() {
         Poly innerPoly = innerFactor.toSimplifiedPoly();
-
-        if (innerPoly.isZero()) {
-            return Poly.one();
-        }
-
-        Poly result = new Poly();
-        result.addExpTerm(BigInteger.ONE, innerPoly, exponent);
-        return result;
+        return Poly.exp(innerPoly, exponent);
     }
 
 }

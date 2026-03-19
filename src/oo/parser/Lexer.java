@@ -22,7 +22,7 @@ public class Lexer {
             return null;
         }
         char curChar = expression.charAt(pos);
-        if ("+-()*^x[]?:".contains(String.valueOf(curChar))) {
+        if ("+-()*^x[]?:{}y".contains(String.valueOf(curChar))) {
             pos++;
             return String.valueOf(curChar);
         } else if (curChar == '=') {

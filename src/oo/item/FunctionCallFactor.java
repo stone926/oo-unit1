@@ -2,76 +2,57 @@ package oo.item;
 
 import oo.math.Poly;
 
-import java.math.BigInteger;
-
 public class FunctionCallFactor implements Factor {
 
-    private final Factor argument;
-    private final Expression functionBody;
+    public enum RelativeIndex {
+        NONE,
+        N,
+        N_MINUS_1,
+        N_MINUS_2
+    }
 
-    public FunctionCallFactor(Factor argument, Expression functionBody) {
+    private final Factor argument;
+    private final FunctionRegistry functionRegistry;
+    private final Integer fixedIndex;
+    private final RelativeIndex relativeIndex;
+
+    public FunctionCallFactor(
+        Factor argument,
+        FunctionRegistry functionRegistry,
+        Integer fixedIndex,
+        RelativeIndex relativeIndex
+    ) {
         this.argument = argument;
-        this.functionBody = functionBody;
+        this.functionRegistry = functionRegistry;
+        this.fixedIndex = fixedIndex;
+        this.relativeIndex = relativeIndex;
+    }
+
+    public Factor getArgument() {
+        return argument;
+    }
+
+    public Integer getFixedIndex() {
+        return fixedIndex;
+    }
+
+    public RelativeIndex getRelativeIndex() {
+        return relativeIndex;
     }
 
     @Override
     public Poly toSimplifiedPoly() {
-        if (functionBody == null) {
+        if (functionRegistry == null) {
             throw new RuntimeException("Function not defined");
         }
         Poly argPoly = argument.toSimplifiedPoly();
-        return substituteAndSimplify(functionBody, argPoly);
-    }
-
-    private Poly substituteAndSimplify(Expression expr, Poly substitution) {
-        Poly result = new Poly();
-        for (Expression.Pair pair : expr.getPairs()) {
-            Poly termPoly = substituteInTerm(pair, substitution);
-            result = result.add(termPoly);
+        if (relativeIndex != RelativeIndex.NONE) {
+            throw new RuntimeException("Relative recursive index cannot be evaluated directly");
         }
-        return result;
-    }
-
-    private Poly substituteInTerm(Expression.Pair pair, Poly substitution) {
-        Poly termPoly = Poly.one();
-        for (Factor factor : pair.getTerm().getFactors()) {
-            Poly factorPoly = substituteInFactor(factor, substitution);
-            termPoly = termPoly.multiply(factorPoly);
+        if (fixedIndex == null) {
+            return functionRegistry.evaluateSimple(argPoly);
         }
-        BigInteger sign = BigInteger.ONE;
-        if (pair.getSign() == Sign.MINUS) {
-            sign = sign.negate();
-        }
-        if (pair.getTerm().getSign() == Sign.MINUS) {
-            sign = sign.negate();
-        }
-        return termPoly.multiplyByScalar(sign);
-    }
-
-    private Poly substituteInFactor(Factor factor, Poly substitution) {
-        if (factor instanceof VarFactor) {
-            VarFactor vf = (VarFactor) factor;
-            return substitution.pow(vf.getExponent().intValue());
-        } else if (factor instanceof ExpressionFactor) {
-            ExpressionFactor ef = (ExpressionFactor) factor;
-            Poly innerPoly = substituteAndSimplify(ef.getExpression(), substitution);
-            return innerPoly.pow(ef.getExponent().intValue());
-        } else if (factor instanceof ExpFactor) {
-            ExpFactor ef = (ExpFactor) factor;
-            // Substitute x inside exp inner factor
-            Poly innerPoly = substituteInFactor(ef.getInnerFactor(), substitution);
-
-            // Special case: exp(0) = 1
-            if (innerPoly.isZero()) {
-                return Poly.one();
-            }
-
-            Poly result = new Poly();
-            result.addExpTerm(BigInteger.ONE, innerPoly, ef.getExponent());
-            return result.pow(1); // already includes exponent
-        } else {
-            return factor.toSimplifiedPoly();
-        }
+        return functionRegistry.evaluateRecursive(fixedIndex, argPoly);
     }
 
 }

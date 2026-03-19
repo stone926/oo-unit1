@@ -33,6 +33,9 @@ bin/
 hw1.iml
 /.idea
 
+/testcases
+
 /hw2_prompt.txt
+/hw3_prompt.md
 /bug_input.txt
 /bug_list.md

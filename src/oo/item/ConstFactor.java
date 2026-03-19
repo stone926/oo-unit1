@@ -12,6 +12,10 @@ public class ConstFactor implements Factor {
         this.value = value;
     }
 
+    public BigInteger getValue() {
+        return value;
+    }
+
     @Override
     public Poly toSimplifiedPoly() {
         return Poly.constant(value);
