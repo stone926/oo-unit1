@@ -48,12 +48,12 @@ public class FunctionRegistry {
         return evaluateExpression(recursiveTemplate, argument, index);
     }
 
-    private Poly evaluateExpression(Expression expression, Poly xSubstitution, Integer currentN) {
+    private Poly evaluateExpression(Expression expression, Poly substitution, Integer currentN) {
         Poly result = new Poly();
         for (Expression.Pair pair : expression.getPairs()) {
             Poly termPoly = Poly.one();
             for (Factor factor : pair.getTerm().getFactors()) {
-                termPoly = termPoly.multiply(evaluateFactor(factor, xSubstitution, currentN));
+                termPoly = termPoly.multiply(evaluateFactor(factor, substitution, currentN));
             }
             BigInteger sign = BigInteger.ONE;
             if (pair.getSign() == Sign.MINUS) {
@@ -67,39 +67,39 @@ public class FunctionRegistry {
         return result;
     }
 
-    private Poly evaluateFactor(Factor factor, Poly xSubstitution, Integer currentN) {
+    private Poly evaluateFactor(Factor factor, Poly substitution, Integer currentN) {
         if (factor instanceof ConstFactor) {
             return Poly.constant(((ConstFactor) factor).getValue());
         }
         if (factor instanceof VarFactor) {
             VarFactor varFactor = (VarFactor) factor;
             if (varFactor.getVariable() == 'x') {
-                return xSubstitution.pow(varFactor.getExponent().intValue());
+                return substitution.pow(varFactor.getExponent().intValue());
             }
             return Poly.variable(varFactor.getVariable(), varFactor.getExponent());
         }
         if (factor instanceof ExpressionFactor) {
             ExpressionFactor expressionFactor = (ExpressionFactor) factor;
-            return evaluateExpression(expressionFactor.getExpression(), xSubstitution, currentN)
+            return evaluateExpression(expressionFactor.getExpression(), substitution, currentN)
                 .pow(expressionFactor.getExponent().intValue());
         }
         if (factor instanceof ExpFactor) {
             ExpFactor expFactor = (ExpFactor) factor;
-            Poly innerPoly = evaluateFactor(expFactor.getInnerFactor(), xSubstitution, currentN);
+            Poly innerPoly = evaluateFactor(expFactor.getInnerFactor(), substitution, currentN);
             return Poly.exp(innerPoly, expFactor.getExponent());
         }
         if (factor instanceof SelectionFactor) {
             SelectionFactor selectionFactor = (SelectionFactor) factor;
-            Poly left = evaluateFactor(selectionFactor.getLeft(), xSubstitution, currentN);
-            Poly right = evaluateFactor(selectionFactor.getRight(), xSubstitution, currentN);
+            Poly left = evaluateFactor(selectionFactor.getLeft(), substitution, currentN);
+            Poly right = evaluateFactor(selectionFactor.getRight(), substitution, currentN);
             if (left.equals(right)) {
-                return evaluateFactor(selectionFactor.getOnTrue(), xSubstitution, currentN);
+                return evaluateFactor(selectionFactor.getOnTrue(), substitution, currentN);
             }
-            return evaluateFactor(selectionFactor.getOnFalse(), xSubstitution, currentN);
+            return evaluateFactor(selectionFactor.getOnFalse(), substitution, currentN);
         }
         if (factor instanceof DerivativeFactor) {
             DerivativeFactor derivativeFactor = (DerivativeFactor) factor;
-            Poly inner = evaluateExpression(derivativeFactor.getExpression(), xSubstitution, currentN);
+            Poly inner = evaluateExpression(derivativeFactor.getExpression(), substitution, currentN);
             if (derivativeFactor.getType() == DerivativeFactor.Type.DX) {
                 return inner.partialDerivativeX();
             }
@@ -110,7 +110,7 @@ public class FunctionRegistry {
         }
         if (factor instanceof FunctionCallFactor) {
             FunctionCallFactor callFactor = (FunctionCallFactor) factor;
-            Poly arg = evaluateFactor(callFactor.getArgument(), xSubstitution, currentN);
+            Poly arg = evaluateFactor(callFactor.getArgument(), substitution, currentN);
 
             if (callFactor.getRelativeIndex() != FunctionCallFactor.RelativeIndex.NONE) {
                 if (currentN == null) {
