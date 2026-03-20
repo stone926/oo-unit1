@@ -9,13 +9,13 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
     private final BigInteger coeff;
     private final BigInteger powerX;
     private final BigInteger powerY;
-    private final ExpTerm expTerm;
+    private final Poly expInner;
 
-    public MixedTerm(BigInteger coeff, BigInteger powerX, BigInteger powerY, ExpTerm expTerm) {
+    public MixedTerm(BigInteger coeff, BigInteger powerX, BigInteger powerY, Poly expInner) {
         this.coeff = coeff;
         this.powerX = powerX;
         this.powerY = powerY;
-        this.expTerm = expTerm;
+        this.expInner = expInner == null ? null : expInner.copy();
     }
 
     public static MixedTerm pure(BigInteger coeff, BigInteger powerX, BigInteger powerY) {
@@ -23,7 +23,8 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
     }
 
     public static MixedTerm expOnly(BigInteger coeff, Poly inner, BigInteger exponent) {
-        return new MixedTerm(coeff, BigInteger.ZERO, BigInteger.ZERO, new ExpTerm(inner).pow(exponent));
+        Poly scaledInner = inner.multiply(Poly.constant(exponent));
+        return new MixedTerm(coeff, BigInteger.ZERO, BigInteger.ZERO, scaledInner);
     }
 
     public MixedTerm multiplyByPureTerm(BigInteger pureCoeff, BigInteger pureXPower, BigInteger pureYPower) {
@@ -31,13 +32,13 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
             coeff.multiply(pureCoeff),
             powerX.add(pureXPower),
             powerY.add(pureYPower),
-            expTerm == null ? null : expTerm.copy()
+            expInner
         );
     }
 
     public MixedTerm multiplyByScalar(BigInteger scalar) {
         return new MixedTerm(
-            coeff.multiply(scalar), powerX, powerY, expTerm == null ? null : expTerm.copy()
+            coeff.multiply(scalar), powerX, powerY, expInner
         );
     }
 
@@ -46,22 +47,23 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         if (other == null) {
             return copy();
         }
-        ExpTerm nextExp = mergeExp(expTerm, other.expTerm);
+        Poly nextExpInner = mergeExpInner(expInner, other.expInner);
         return new MixedTerm(
             coeff.multiply(other.coeff),
             powerX.add(other.powerX),
             powerY.add(other.powerY),
-            nextExp
+            nextExpInner
         );
     }
 
     @Override
     public MixedTerm pow(Integer n) {
+        BigInteger bigN = BigInteger.valueOf(n);
         return new MixedTerm(
             coeff.pow(n),
-            powerX.multiply(BigInteger.valueOf(n)),
-            powerY.multiply(BigInteger.valueOf(n)),
-            expTerm == null ? null : expTerm.pow(BigInteger.valueOf(n))
+            powerX.multiply(bigN),
+            powerY.multiply(bigN),
+            expInner == null ? null : expInner.multiply(Poly.constant(bigN))
         );
     }
 
@@ -74,17 +76,17 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
             coeff.add(other.coeff),
             powerX,
             powerY,
-            expTerm == null ? null : expTerm.copy()
+            expInner
         );
     }
 
     public boolean hasExpTerm() {
-        return expTerm != null;
+        return expInner != null;
     }
 
     @Override
     public MixedTerm copy() {
-        return new MixedTerm(coeff, powerX, powerY, expTerm == null ? null : expTerm.copy());
+        return new MixedTerm(coeff, powerX, powerY, expInner);
     }
 
     public boolean structureEquals(MixedTerm other) {
@@ -94,30 +96,33 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         if (!powerX.equals(other.powerX) || !powerY.equals(other.powerY)) {
             return false;
         }
-        if (expTerm == null && other.expTerm == null) {
+        if (expInner == null && other.expInner == null) {
             return true;
         }
-        if (expTerm == null || other.expTerm == null) {
+        if (expInner == null || other.expInner == null) {
             return false;
         }
-        return expTerm.equals(other.expTerm);
+        return expInner.equals(other.expInner);
     }
 
-    private ExpTerm mergeExp(ExpTerm left, ExpTerm right) {
+    private Poly mergeExpInner(Poly left, Poly right) {
         if (left == null && right == null) {
             return null;
         }
         if (left == null) {
             return right.copy();
         }
-        return left.multiply(right);
+        if (right == null) {
+            return left.copy();
+        }
+        return left.add(right);
     }
 
     @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
         boolean hasVarOrExp =
-            !powerX.equals(BigInteger.ZERO) || !powerY.equals(BigInteger.ZERO) || expTerm != null;
+            !powerX.equals(BigInteger.ZERO) || !powerY.equals(BigInteger.ZERO) || expInner != null;
 
         if (coeff.signum() < 0) {
             sb.append("-");
@@ -130,7 +135,7 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
 
         String partX = buildVariablePart("x", powerX);
         String partY = buildVariablePart("y", powerY);
-        String expPart = expTerm == null ? "" : expTerm.toString();
+        String expPart = expInner == null ? "" : buildExpPart();
 
         if (!partX.isEmpty()) {
             appendFactor(sb, partX);
@@ -155,6 +160,18 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         return variable + "^" + power;
     }
 
+    private String buildExpPart() {
+        StringBuilder sb = new StringBuilder();
+        sb.append("exp(");
+        if (expInner.needParentheses()) {
+            sb.append("(").append(expInner).append(")");
+        } else {
+            sb.append(expInner);
+        }
+        sb.append(")");
+        return sb.toString();
+    }
+
     private void appendFactor(StringBuilder sb, String factor) {
         if (factor.isEmpty()) {
             return;
@@ -168,7 +185,7 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
 
     @Override
     public int hashCode() {
-        return Objects.hash(coeff, powerX, powerY, expTerm);
+        return Objects.hash(coeff, powerX, powerY, expInner);
     }
 
     public BigInteger getCoeff() {
@@ -183,8 +200,12 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         return powerY;
     }
 
-    public ExpTerm getExpTerm() {
-        return expTerm;
+    public Poly getExpInner() {
+        return expInner;
+    }
+
+    public String getExpPartString() {
+        return expInner == null ? "" : buildExpPart();
     }
 
 }

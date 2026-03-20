@@ -159,14 +159,14 @@ public class Poly implements Arithmetic<Poly, Integer> {
                 } else {
                     newY = newY.subtract(BigInteger.ONE);
                 }
-                result.addMixedTerm(new MixedTerm(newCoeff, newX, newY, term.getExpTerm()));
+                result.addMixedTerm(new MixedTerm(newCoeff, newX, newY, term.getExpInner()));
             }
 
-            if (term.getExpTerm() != null) {
+            if (term.getExpInner() != null) {
                 Poly termAsPoly = Poly.singleTerm(term);
                 Poly innerDerivative = byX
-                    ? term.getExpTerm().getInner().partialDerivativeX()
-                    : term.getExpTerm().getInner().partialDerivativeY();
+                    ? term.getExpInner().partialDerivativeX()
+                    : term.getExpInner().partialDerivativeY();
                 if (!innerDerivative.isZero()) {
                     result = result.add(termAsPoly.multiply(innerDerivative));
                 }
@@ -284,7 +284,7 @@ public class Poly implements Arithmetic<Poly, Integer> {
             }
 
             if (a.hasExpTerm()) {
-                cmp = a.getExpTerm().toString().compareTo(b.getExpTerm().toString());
+                cmp = a.getExpPartString().compareTo(b.getExpPartString());
                 if (cmp != 0) {
                     return cmp;
                 }
