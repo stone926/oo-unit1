@@ -62,6 +62,11 @@ public class ExpTerm implements Arithmetic<ExpTerm, BigInteger> {
     }
 
     @Override
+    public int hashCode() {
+        return inner.hashCode();
+    }
+
+    @Override
     public String toString() {
         StringBuilder sb = new StringBuilder();
         sb.append("exp(");

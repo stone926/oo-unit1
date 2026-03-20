@@ -1,6 +1,7 @@
 package oo.math;
 
 import java.math.BigInteger;
+import java.util.Objects;
 
 // coeff * x^powerX * y^powerY * exp(poly)
 public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
@@ -179,6 +180,11 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
             return;
         }
         sb.append("*").append(factor);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(coeff, powerX, powerY, expTerm);
     }
 
 }

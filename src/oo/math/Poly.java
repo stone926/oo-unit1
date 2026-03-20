@@ -233,6 +233,11 @@ public class Poly implements Arithmetic<Poly, Integer> {
     }
 
     @Override
+    public int hashCode() {
+        return terms.hashCode();
+    }
+
+    @Override
     public String toString() {
         if (terms.isEmpty()) {
             return "0";
