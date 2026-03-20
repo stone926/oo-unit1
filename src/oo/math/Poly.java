@@ -148,12 +148,12 @@ public class Poly implements Arithmetic<Poly, Integer> {
     private Poly partialDerivative(boolean byX) {
         Poly result = new Poly();
         for (MixedTerm term : terms) {
-            BigInteger power = byX ? term.getXPower() : term.getYPower();
+            BigInteger power = byX ? term.getPowerX() : term.getPowerY();
 
             if (power.compareTo(BigInteger.ZERO) > 0) {
                 BigInteger newCoeff = term.getCoeff().multiply(power);
-                BigInteger newX = term.getXPower();
-                BigInteger newY = term.getYPower();
+                BigInteger newX = term.getPowerX();
+                BigInteger newY = term.getPowerY();
                 if (byX) {
                     newX = newX.subtract(BigInteger.ONE);
                 } else {
@@ -186,25 +186,25 @@ public class Poly implements Arithmetic<Poly, Integer> {
         MixedTerm term = terms.get(0);
 
         if (!term.hasExpTerm()) {
-            if (term.getXPower().equals(BigInteger.ZERO) && term.getYPower().equals(BigInteger.ZERO)) {
+            if (term.getPowerX().equals(BigInteger.ZERO) && term.getPowerY().equals(BigInteger.ZERO)) {
                 return false; // pure constant
             }
             if (!term.getCoeff().equals(BigInteger.ONE)) {
                 return true;
             }
             int varCount = 0;
-            if (term.getXPower().compareTo(BigInteger.ZERO) > 0) {
+            if (term.getPowerX().compareTo(BigInteger.ZERO) > 0) {
                 varCount++;
             }
-            if (term.getYPower().compareTo(BigInteger.ZERO) > 0) {
+            if (term.getPowerY().compareTo(BigInteger.ZERO) > 0) {
                 varCount++;
             }
             return varCount != 1;
         }
 
         return !(term.getCoeff().equals(BigInteger.ONE)
-            && term.getXPower().equals(BigInteger.ZERO)
-            && term.getYPower().equals(BigInteger.ZERO));
+            && term.getPowerX().equals(BigInteger.ZERO)
+            && term.getPowerY().equals(BigInteger.ZERO));
     }
 
     public boolean isZero() {
@@ -273,12 +273,12 @@ public class Poly implements Arithmetic<Poly, Integer> {
                 return a.hasExpTerm() ? 1 : -1;
             }
 
-            int cmp = b.getXPower().compareTo(a.getXPower());
+            int cmp = b.getPowerX().compareTo(a.getPowerX());
             if (cmp != 0) {
                 return cmp;
             }
 
-            cmp = b.getYPower().compareTo(a.getYPower());
+            cmp = b.getPowerY().compareTo(a.getPowerY());
             if (cmp != 0) {
                 return cmp;
             }

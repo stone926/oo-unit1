@@ -87,22 +87,6 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         return new MixedTerm(coeff, powerX, powerY, expTerm == null ? null : expTerm.copy());
     }
 
-    public BigInteger getCoeff() {
-        return coeff;
-    }
-
-    public BigInteger getXPower() {
-        return powerX;
-    }
-
-    public BigInteger getYPower() {
-        return powerY;
-    }
-
-    public ExpTerm getExpTerm() {
-        return expTerm;
-    }
-
     public boolean structureEquals(MixedTerm other) {
         if (other == null) {
             return false;
@@ -185,6 +169,22 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
     @Override
     public int hashCode() {
         return Objects.hash(coeff, powerX, powerY, expTerm);
+    }
+
+    public BigInteger getCoeff() {
+        return coeff;
+    }
+
+    public BigInteger getPowerX() {
+        return powerX;
+    }
+
+    public BigInteger getPowerY() {
+        return powerY;
+    }
+
+    public ExpTerm getExpTerm() {
+        return expTerm;
     }
 
 }
