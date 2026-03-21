@@ -216,7 +216,7 @@ public class ExpressionParser {
 
             if ("n".equals(token)) {
                 if (!allowSymbolicRecursiveIndex) {
-                    throw new RuntimeException("Unexpected Token: Symbolic recursive index is not allowed here");
+                    throw new RuntimeException("Unexpected Token: recursive index `n`");
                 }
                 if ("}".equals(peekToken())) {
                     nextToken("}");
@@ -230,7 +230,7 @@ public class ExpressionParser {
                     } else if ("-".equals(operator) && "2".equals(number)) {
                         relativeIndex = FunctionCallFactor.RelativeIndex.N_MINUS_2;
                     } else {
-                        throw new RuntimeException("Unexpected Token: Unsupported symbolic recursive index");
+                        throw new RuntimeException("Unexpected Token: Unsupported recursive index");
                     }
                 }
             } else {

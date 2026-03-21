@@ -27,15 +27,6 @@ public class MixedTerm implements Arithmetic<MixedTerm, Integer> {
         return new MixedTerm(coeff, BigInteger.ZERO, BigInteger.ZERO, scaledInner);
     }
 
-    public MixedTerm multiplyByPureTerm(BigInteger pureCoeff, BigInteger pureXPower, BigInteger pureYPower) {
-        return new MixedTerm(
-            coeff.multiply(pureCoeff),
-            powerX.add(pureXPower),
-            powerY.add(pureYPower),
-            expInner
-        );
-    }
-
     public MixedTerm multiplyByScalar(BigInteger scalar) {
         return new MixedTerm(
             coeff.multiply(scalar), powerX, powerY, expInner

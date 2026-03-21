@@ -28,6 +28,17 @@ public class Expression {
             return term;
         }
 
+        public BigInteger getFinalSign() {
+            BigInteger sign = BigInteger.ONE;
+            if (this.sign == Sign.MINUS) {
+                sign = sign.negate();
+            }
+            if (term.getSign() == Sign.MINUS) {
+                sign = sign.negate();
+            }
+            return sign;
+        }
+
     }
 
     public void addPair(Pair pair) {
@@ -53,14 +64,7 @@ public class Expression {
             Poly factorPoly = factor.toSimplifiedPoly();
             termPoly = termPoly.multiply(factorPoly);
         }
-        BigInteger sign = BigInteger.ONE;
-        if (pair.getSign() == Sign.MINUS) {
-            sign = sign.negate();
-        }
-        if (pair.getTerm().getSign() == Sign.MINUS) {
-            sign = sign.negate();
-        }
-        return termPoly.multiplyByScalar(sign);
+        return termPoly.multiplyByScalar(pair.getFinalSign());
     }
 
     public String simplify() {

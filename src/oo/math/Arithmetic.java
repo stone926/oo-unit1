@@ -1,13 +1,13 @@
 package oo.math;
 
-public interface Arithmetic<Obj, Pow> {
+public interface Arithmetic<T, U> {
 
-    Obj multiply(Obj other);
+    T multiply(T other);
 
-    Obj pow(Pow pow);
+    T pow(U pow);
 
-    Obj add(Obj other);
+    T add(T other);
 
-    Obj copy();
+    T copy();
 
 }

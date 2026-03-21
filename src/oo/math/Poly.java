@@ -186,7 +186,8 @@ public class Poly implements Arithmetic<Poly, Integer> {
         MixedTerm term = terms.get(0);
 
         if (!term.hasExpTerm()) {
-            if (term.getPowerX().equals(BigInteger.ZERO) && term.getPowerY().equals(BigInteger.ZERO)) {
+            if (term.getPowerX().equals(BigInteger.ZERO) &&
+                term.getPowerY().equals(BigInteger.ZERO)) {
                 return false; // pure constant
             }
             if (!term.getCoeff().equals(BigInteger.ONE)) {

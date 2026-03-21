@@ -2,8 +2,6 @@ package oo.item;
 
 import oo.math.Poly;
 
-import java.math.BigInteger;
-
 public class FunctionRegistry {
 
     private Expression normalFunctionBody;
@@ -55,85 +53,120 @@ public class FunctionRegistry {
             for (Factor factor : pair.getTerm().getFactors()) {
                 termPoly = termPoly.multiply(evaluateFactor(factor, substitution, currentN));
             }
-            BigInteger sign = BigInteger.ONE;
-            if (pair.getSign() == Sign.MINUS) {
-                sign = sign.negate();
-            }
-            if (pair.getTerm().getSign() == Sign.MINUS) {
-                sign = sign.negate();
-            }
-            result = result.add(termPoly.multiplyByScalar(sign));
+            result = result.add(termPoly.multiplyByScalar(pair.getFinalSign()));
         }
         return result;
     }
 
     private Poly evaluateFactor(Factor factor, Poly substitution, Integer currentN) {
         if (factor instanceof ConstFactor) {
-            return Poly.constant(((ConstFactor) factor).getValue());
+            return evaluateConstFactor((ConstFactor) factor);
         }
         if (factor instanceof VarFactor) {
-            VarFactor varFactor = (VarFactor) factor;
-            if (varFactor.getVariable() == 'x') {
-                return substitution.pow(varFactor.getExponent().intValue());
-            }
-            return Poly.variable(varFactor.getVariable(), varFactor.getExponent());
+            return evaluateVarFactor((VarFactor) factor, substitution);
         }
         if (factor instanceof ExpressionFactor) {
-            ExpressionFactor expressionFactor = (ExpressionFactor) factor;
-            return evaluateExpression(expressionFactor.getExpression(), substitution, currentN)
-                .pow(expressionFactor.getExponent().intValue());
+            return evaluateExpressionFactor((ExpressionFactor) factor, substitution, currentN);
         }
         if (factor instanceof ExpFactor) {
-            ExpFactor expFactor = (ExpFactor) factor;
-            Poly innerPoly = evaluateFactor(expFactor.getInnerFactor(), substitution, currentN);
-            return Poly.exp(innerPoly, expFactor.getExponent());
+            return evaluateExpFactor((ExpFactor) factor, substitution, currentN);
         }
         if (factor instanceof SelectionFactor) {
-            SelectionFactor selectionFactor = (SelectionFactor) factor;
-            Poly left = evaluateFactor(selectionFactor.getLeft(), substitution, currentN);
-            Poly right = evaluateFactor(selectionFactor.getRight(), substitution, currentN);
-            if (left.equals(right)) {
-                return evaluateFactor(selectionFactor.getOnTrue(), substitution, currentN);
-            }
-            return evaluateFactor(selectionFactor.getOnFalse(), substitution, currentN);
+            return evaluateSelectionFactor((SelectionFactor) factor, substitution, currentN);
         }
         if (factor instanceof DerivativeFactor) {
-            DerivativeFactor derivativeFactor = (DerivativeFactor) factor;
-            Poly inner = evaluateExpression(derivativeFactor.getExpression(), substitution, currentN);
-            if (derivativeFactor.getType() == DerivativeFactor.Type.DX) {
-                return inner.partialDerivativeX();
-            }
-            if (derivativeFactor.getType() == DerivativeFactor.Type.DY) {
-                return inner.partialDerivativeY();
-            }
-            return inner.partialDerivativeX().add(inner.partialDerivativeY());
+            return evaluateDerivativeFactor((DerivativeFactor) factor, substitution, currentN);
         }
         if (factor instanceof FunctionCallFactor) {
-            FunctionCallFactor callFactor = (FunctionCallFactor) factor;
-            Poly arg = evaluateFactor(callFactor.getArgument(), substitution, currentN);
-
-            if (callFactor.getRelativeIndex() != FunctionCallFactor.RelativeIndex.NONE) {
-                if (currentN == null) {
-                    throw new RuntimeException("Relative recursive index is not available");
-                }
-                int targetIndex;
-                if (callFactor.getRelativeIndex() == FunctionCallFactor.RelativeIndex.N) {
-                    targetIndex = currentN;
-                } else if (callFactor.getRelativeIndex() == FunctionCallFactor.RelativeIndex.N_MINUS_1) {
-                    targetIndex = currentN - 1;
-                } else {
-                    targetIndex = currentN - 2;
-                }
-                return evaluateRecursive(targetIndex, arg);
-            }
-
-            if (callFactor.getFixedIndex() == null) {
-                return evaluateSimple(arg);
-            }
-            return evaluateRecursive(callFactor.getFixedIndex(), arg);
+            return evaluateFunctionCallFactor((FunctionCallFactor) factor, substitution, currentN);
         }
 
         return factor.toSimplifiedPoly();
+    }
+
+    private Poly evaluateConstFactor(ConstFactor factor) {
+        return Poly.constant(factor.getValue());
+    }
+
+    private Poly evaluateVarFactor(VarFactor factor, Poly substitution) {
+        if (factor.getVariable() == 'x') {
+            return substitution.pow(factor.getExponent().intValue());
+        }
+        return Poly.variable(factor.getVariable(), factor.getExponent());
+    }
+
+    private Poly evaluateExpressionFactor(
+        ExpressionFactor factor,
+        Poly substitution,
+        Integer currentN
+    ) {
+        return evaluateExpression(factor.getExpression(), substitution, currentN)
+            .pow(factor.getExponent().intValue());
+    }
+
+    private Poly evaluateExpFactor(ExpFactor factor, Poly substitution, Integer currentN) {
+        Poly innerPoly = evaluateFactor(factor.getInnerFactor(), substitution, currentN);
+        return Poly.exp(innerPoly, factor.getExponent());
+    }
+
+    private Poly evaluateSelectionFactor(
+        SelectionFactor factor,
+        Poly substitution,
+        Integer currentN
+    ) {
+        Poly left = evaluateFactor(factor.getLeft(), substitution, currentN);
+        Poly right = evaluateFactor(factor.getRight(), substitution, currentN);
+        if (left.equals(right)) {
+            return evaluateFactor(factor.getOnTrue(), substitution, currentN);
+        }
+        return evaluateFactor(factor.getOnFalse(), substitution, currentN);
+    }
+
+    private Poly evaluateDerivativeFactor(
+        DerivativeFactor factor,
+        Poly substitution,
+        Integer currentN
+    ) {
+        Poly inner = evaluateExpression(factor.getExpression(), substitution, currentN);
+        if (factor.getType() == DerivativeFactor.Type.DX) {
+            return inner.partialDerivativeX();
+        }
+        if (factor.getType() == DerivativeFactor.Type.DY) {
+            return inner.partialDerivativeY();
+        }
+        return inner.partialDerivativeX().add(inner.partialDerivativeY());
+    }
+
+    private Poly evaluateFunctionCallFactor(
+        FunctionCallFactor factor,
+        Poly substitution,
+        Integer currentN
+    ) {
+        Poly arg = evaluateFactor(factor.getArgument(), substitution, currentN);
+        if (factor.getRelativeIndex() != FunctionCallFactor.RelativeIndex.NONE) {
+            int targetIndex = resolveRelativeTargetIndex(factor.getRelativeIndex(), currentN);
+            return evaluateRecursive(targetIndex, arg);
+        }
+        if (factor.getFixedIndex() == null) {
+            return evaluateSimple(arg);
+        }
+        return evaluateRecursive(factor.getFixedIndex(), arg);
+    }
+
+    private int resolveRelativeTargetIndex(
+        FunctionCallFactor.RelativeIndex relativeIndex,
+        Integer currentN
+    ) {
+        if (currentN == null) {
+            throw new RuntimeException("Relative recursive index is not available");
+        }
+        if (relativeIndex == FunctionCallFactor.RelativeIndex.N) {
+            return currentN;
+        }
+        if (relativeIndex == FunctionCallFactor.RelativeIndex.N_MINUS_1) {
+            return currentN - 1;
+        }
+        return currentN - 2;
     }
 
 }
